@@ -16,6 +16,7 @@ import {
   type SalesCreditRequestForm,
 } from "@/lib/credit/salesCreditRequest";
 import { buildSalesCreditRequestPdf } from "@/lib/credit/salesCreditRequestPdf";
+import { useCreditAuth } from "@/app/payment/useCreditAuth";
 
 const DRAFT_KEY = "sales_credit_request_v1";
 
@@ -36,6 +37,7 @@ function loadDraft(): Partial<SalesCreditRequestForm> | null {
 }
 
 export function CreditRequestClient() {
+  const { creditHeaders } = useCreditAuth();
   const [salesId, setSalesId] = useState("S32");
   const [customerNo, setCustomerNo] = useState("");
   const [customerName, setCustomerName] = useState("");
@@ -126,12 +128,31 @@ export function CreditRequestClient() {
         if (controller.signal.aborted) return;
         if (!res.ok) {
           if (res.status === 404) setCustomerName("");
-          return;
+        } else {
+          if (data.accountNo && data.accountNo !== customerNo) {
+            setCustomerNo(String(data.accountNo).toUpperCase());
+          }
+          setCustomerName(String(data.storeName || "").trim());
         }
-        if (data.accountNo && data.accountNo !== customerNo) {
-          setCustomerNo(String(data.accountNo).toUpperCase());
+
+        const invoiceRes = await fetch(`/api/credit/latest-invoice?accountNo=${encodeURIComponent(acct)}`, {
+          cache: "no-store",
+          signal: controller.signal,
+          headers: creditHeaders(),
+        });
+        const invoiceData = (await invoiceRes.json().catch(() => ({}))) as {
+          invoiceNo?: string;
+          invoiceDate?: string;
+          found?: boolean;
+        };
+        if (controller.signal.aborted) return;
+        if (invoiceRes.ok && invoiceData.found) {
+          setInvoiceNo(String(invoiceData.invoiceNo || "").trim());
+          setInvoiceDate(String(invoiceData.invoiceDate || "").trim());
+        } else if (invoiceRes.ok) {
+          setInvoiceNo("");
+          setInvoiceDate("");
         }
-        setCustomerName(String(data.storeName || "").trim());
       } catch (err: unknown) {
         if (err instanceof DOMException && err.name === "AbortError") return;
       }
@@ -141,7 +162,7 @@ export function CreditRequestClient() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [hydrated, customerNo]);
+  }, [hydrated, customerNo, creditHeaders]);
 
   useEffect(() => {
     return () => {
