@@ -9,6 +9,7 @@ import {
   isSalesCreditAmountInput,
   parseSalesCreditAmount,
   salesCreditRequestPdfFileName,
+  salesCreditTodayIso,
   salesCreditTotal,
   SALES_CREDIT_EMAIL,
   type SalesCreditLine,
@@ -19,13 +20,6 @@ import { buildSalesCreditRequestPdf } from "@/lib/credit/salesCreditRequestPdf";
 const DRAFT_KEY = "sales_credit_request_v1";
 
 type PhotoItem = { id: string; file: File; url: string };
-
-function todayIso() {
-  const d = new Date();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
-}
 
 function uid() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -45,7 +39,7 @@ export function CreditRequestClient() {
   const [salesId, setSalesId] = useState("S32");
   const [customerNo, setCustomerNo] = useState("");
   const [customerName, setCustomerName] = useState("");
-  const [dateOfRequest, setDateOfRequest] = useState(todayIso());
+  const [dateOfRequest, setDateOfRequest] = useState(salesCreditTodayIso);
   const customerEmail = SALES_CREDIT_EMAIL;
   const [invoiceNo, setInvoiceNo] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
@@ -62,7 +56,7 @@ export function CreditRequestClient() {
       setSalesId(String(draft.salesId || "S32"));
       setCustomerNo(String(draft.customerNo || ""));
       setCustomerName(String(draft.customerName || ""));
-      setDateOfRequest(String(draft.dateOfRequest || todayIso()));
+      setDateOfRequest(salesCreditTodayIso());
       setInvoiceNo(String(draft.invoiceNo || ""));
       setInvoiceDate(String(draft.invoiceDate || ""));
       if (Array.isArray(draft.lines) && draft.lines.length) {
@@ -238,6 +232,7 @@ export function CreditRequestClient() {
               setCustomerName("");
               setInvoiceNo("");
               setInvoiceDate("");
+              setDateOfRequest(salesCreditTodayIso());
               setPhotos((prev) => {
                 for (const p of prev) URL.revokeObjectURL(p.url);
                 return [];

@@ -82,6 +82,14 @@ export function formatSalesCreditDate(iso: string) {
   return `${Number(m)}/${Number(d)}/${y}`;
 }
 
+/** Local calendar date as YYYY-MM-DD for Date of Request. */
+export function salesCreditTodayIso(now = new Date()) {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 /** `sales-credit-request_FL168.pdf` from Customer #. */
 export function salesCreditRequestPdfFileName(customerNo: string) {
   const acct = String(customerNo || "")

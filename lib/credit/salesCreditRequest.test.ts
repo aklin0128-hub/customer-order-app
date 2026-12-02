@@ -6,6 +6,7 @@ import {
   isSalesCreditAmountInput,
   parseSalesCreditAmount,
   salesCreditRequestPdfFileName,
+  salesCreditTodayIso,
   salesCreditTotal,
 } from "./salesCreditRequest";
 
@@ -25,6 +26,11 @@ test("parseSalesCreditAmount accepts cents and ignores an in-progress decimal", 
   assert.equal(parseSalesCreditAmount("12."), 12);
   assert.equal(parseSalesCreditAmount("12.5"), 12.5);
   assert.equal(parseSalesCreditAmount("12.50"), 12.5);
+});
+
+test("Date of Request defaults to today's local calendar date", () => {
+  assert.equal(salesCreditTodayIso(new Date(2026, 11, 1, 23, 30)), "2026-12-01");
+  assert.equal(salesCreditTodayIso(new Date(2026, 0, 5, 0, 15)), "2026-01-05");
 });
 
 test("PDF file name is sales-credit-request_ plus customer account", () => {
