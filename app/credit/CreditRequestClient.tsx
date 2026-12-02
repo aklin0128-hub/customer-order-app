@@ -9,23 +9,18 @@ import {
   isSalesCreditAmountInput,
   parseSalesCreditAmount,
   salesCreditRequestPdfFileName,
+  salesCreditTodayIso,
   salesCreditTotal,
   SALES_CREDIT_EMAIL,
   type SalesCreditLine,
   type SalesCreditRequestForm,
 } from "@/lib/credit/salesCreditRequest";
 import { buildSalesCreditRequestPdf } from "@/lib/credit/salesCreditRequestPdf";
+import { useCreditAuth } from "@/app/payment/useCreditAuth";
 
 const DRAFT_KEY = "sales_credit_request_v1";
 
 type PhotoItem = { id: string; file: File; url: string };
-
-function todayIso() {
-  const d = new Date();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
-}
 
 function uid() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -42,10 +37,11 @@ function loadDraft(): Partial<SalesCreditRequestForm> | null {
 }
 
 export function CreditRequestClient() {
+  const { creditHeaders } = useCreditAuth();
   const [salesId, setSalesId] = useState("S32");
   const [customerNo, setCustomerNo] = useState("");
   const [customerName, setCustomerName] = useState("");
-  const [dateOfRequest, setDateOfRequest] = useState(todayIso());
+  const [dateOfRequest, setDateOfRequest] = useState(salesCreditTodayIso);
   const customerEmail = SALES_CREDIT_EMAIL;
   const [invoiceNo, setInvoiceNo] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
@@ -62,7 +58,7 @@ export function CreditRequestClient() {
       setSalesId(String(draft.salesId || "S32"));
       setCustomerNo(String(draft.customerNo || ""));
       setCustomerName(String(draft.customerName || ""));
-      setDateOfRequest(String(draft.dateOfRequest || todayIso()));
+      setDateOfRequest(salesCreditTodayIso());
       setInvoiceNo(String(draft.invoiceNo || ""));
       setInvoiceDate(String(draft.invoiceDate || ""));
       if (Array.isArray(draft.lines) && draft.lines.length) {
@@ -132,12 +128,31 @@ export function CreditRequestClient() {
         if (controller.signal.aborted) return;
         if (!res.ok) {
           if (res.status === 404) setCustomerName("");
-          return;
+        } else {
+          if (data.accountNo && data.accountNo !== customerNo) {
+            setCustomerNo(String(data.accountNo).toUpperCase());
+          }
+          setCustomerName(String(data.storeName || "").trim());
         }
-        if (data.accountNo && data.accountNo !== customerNo) {
-          setCustomerNo(String(data.accountNo).toUpperCase());
+
+        const invoiceRes = await fetch(`/api/credit/latest-invoice?accountNo=${encodeURIComponent(acct)}`, {
+          cache: "no-store",
+          signal: controller.signal,
+          headers: creditHeaders(),
+        });
+        const invoiceData = (await invoiceRes.json().catch(() => ({}))) as {
+          invoiceNo?: string;
+          invoiceDate?: string;
+          found?: boolean;
+        };
+        if (controller.signal.aborted) return;
+        if (invoiceRes.ok && invoiceData.found) {
+          setInvoiceNo(String(invoiceData.invoiceNo || "").trim());
+          setInvoiceDate(String(invoiceData.invoiceDate || "").trim());
+        } else if (invoiceRes.ok) {
+          setInvoiceNo("");
+          setInvoiceDate("");
         }
-        setCustomerName(String(data.storeName || "").trim());
       } catch (err: unknown) {
         if (err instanceof DOMException && err.name === "AbortError") return;
       }
@@ -147,7 +162,7 @@ export function CreditRequestClient() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [hydrated, customerNo]);
+  }, [hydrated, customerNo, creditHeaders]);
 
   useEffect(() => {
     return () => {
@@ -238,6 +253,7 @@ export function CreditRequestClient() {
               setCustomerName("");
               setInvoiceNo("");
               setInvoiceDate("");
+              setDateOfRequest(salesCreditTodayIso());
               setPhotos((prev) => {
                 for (const p of prev) URL.revokeObjectURL(p.url);
                 return [];
