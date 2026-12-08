@@ -693,13 +693,13 @@ export default function OrderPage() {
   }, [ready, mode]);
 
   useEffect(() => {
-    if (!ready || mode !== "ndh" || ndhFetchedRef.current) return;
+    if (!ready || mode !== "ndh") return;
 
     const loadNdh = async () => {
       ndhFetchedRef.current = true;
       setNdhLoading(true);
       try {
-        const res = await fetch("/api/ndh");
+        const res = await fetch("/api/ndh", { cache: "no-store" });
         const data = await res.json();
         if (res.ok && Array.isArray(data.products)) {
           setNdhItems(data.products);

@@ -4,12 +4,15 @@ import { cachedServerData, SERVER_CACHE } from "@/lib/serverDataCache";
 
 export const dynamic = "force-dynamic";
 
-const CACHE_CONTROL = "public, s-maxage=120, stale-while-revalidate=600";
+const CACHE_CONTROL = "private, no-store, max-age=0, must-revalidate";
 
 export async function GET() {
   try {
-    const products = await cachedServerData(SERVER_CACHE.ndh, "active", () =>
-      getNdhProducts({ activeOnly: true })
+    const products = await cachedServerData(
+      SERVER_CACHE.ndh,
+      "active",
+      () => getNdhProducts({ activeOnly: true }),
+      5_000
     );
 
     const res = NextResponse.json({

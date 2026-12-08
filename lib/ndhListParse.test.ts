@@ -5,7 +5,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { formatClearancePriceDisplay } from "./clearanceFormat";
-import { mergeNdhListRows, normalizeNdhDate, parseNdhListText, parseNdhPrice } from "./ndhListParse";
+import {
+  mergeNdhListRows,
+  normalizeNdhDate,
+  parseNdhListText,
+  parseNdhPrice,
+  shouldSkipNdhShortLife,
+} from "./ndhListParse";
 
 import { mergeNdhWithLegacyClearance } from "./ndh";
 
@@ -22,7 +28,9 @@ const ndhLib = readFileSync(join(here, "./ndh.ts"), "utf8");
 
 test("parseNdhListText reads header csv", () => {
   const rows = parseNdhListText(
-    "sku,price,expiry,qty,note\n000150,12.99,2026-11-20,8,Sell as is\n000160,9,11/21/2026,4,"
+    "sku,price,expiry,qty,note\n000150,12.99,2026-11-20,8,Sell as is\n000160,9,11/21/2026,4,",
+    undefined,
+    new Date("2026-11-01T12:00:00-04:00")
   );
   assert.equal(rows.length, 2);
   assert.equal(rows[0].sku, "000150");
@@ -62,6 +70,35 @@ test("warehouse CSV uses PID Description Exp Date Inv", () => {
   assert.equal(taco?.clearancePrice, "$4.17");
 });
 
+test("warehouse CSV skips Life below 15 even when the column is Days Left", () => {
+  const rows = parseNdhListText(
+    [
+      "PID,Description,Exp Date,Days Left,Inv,TP",
+      "10571K,ICED LATTE,11/20/2026,14,10,$8.22",
+      "10572K,ICED VANILLA,12/25/2026,20,12,$8.22",
+    ].join("\n")
+  );
+  assert.equal(rows.find((row) => row.sku === "10571K"), undefined);
+  assert.equal(rows.find((row) => row.sku === "10572K")?.clearanceQty, "12");
+});
+
+test("without a Life column, skip expiry dates fewer than 15 days out", () => {
+  const now = new Date("2026-12-08T12:00:00-05:00");
+  const rows = parseNdhListText(
+    [
+      "PID,Description,Exp Date,Inv,TP",
+      "10571K,ICED LATTE,12/14/2026,10,$8.22",
+      "10572K,ICED VANILLA,12/23/2026,12,$8.22",
+    ].join("\n"),
+    undefined,
+    now
+  );
+  assert.equal(shouldSkipNdhShortLife(undefined, "2026-12-14", now), true);
+  assert.equal(shouldSkipNdhShortLife(undefined, "2026-12-23", now), false);
+  assert.equal(rows.find((row) => row.sku === "10571K"), undefined);
+  assert.equal(rows.find((row) => row.sku === "10572K")?.expiryDate, "2026-12-23");
+});
+
 test("warehouse CSV skips rows whose Life is below 15 days", () => {
   const rows = parseNdhListText(
     [
@@ -99,11 +136,15 @@ test("mergeNdhListRows sums same exp and splits different exp", () => {
 });
 
 test("parseNdhListText applies defaults to sku-only paste", () => {
-  const rows = parseNdhListText("000150\n000160", {
-    clearancePrice: "7.50",
-    expiryDate: "2026-12-01",
-    note: "NDH",
-  });
+  const rows = parseNdhListText(
+    "000150\n000160",
+    {
+      clearancePrice: "7.50",
+      expiryDate: "2026-12-01",
+      note: "NDH",
+    },
+    new Date("2026-11-01T12:00:00-04:00")
+  );
   assert.equal(rows.length, 2);
   assert.equal(rows[0].sku, "000150");
   assert.equal(rows[0].clearancePrice, "7.50");
@@ -157,6 +198,7 @@ test("normalizeNdhDate accepts US and ISO dates", () => {
 });
 
 test("NDH pages wire upload and order tab", () => {
+  assert.match(adminPage, /useState\(true\)/);
   assert.match(adminPage, /Upload list/);
   assert.match(adminPage, /PID/);
   assert.match(adminPage, /\/api\/admin\/ndh\/upload/);
@@ -171,11 +213,14 @@ test("NDH pages wire upload and order tab", () => {
   assert.match(orderPage, /shopListSearchActive/);
   assert.match(orderPage, /visibleNdhItems/);
   assert.match(orderPage, /visiblePromotionItems/);
+  assert.match(orderPage, /\/api\/ndh", \{ cache: "no-store" \}/);
   assert.match(orderPage, /\/api\/ndh/);
   assert.match(orderPage, /t\.ndhPrice/);
   assert.match(orderPage, /if \(item\.ndh\) return true;/);
   assert.match(catalogUtils, /if \(item\.ndh\) continue;/);
   assert.match(ndhLib, /isDiscontinuedStatus\(base\.status\)/);
+  assert.doesNotMatch(ndhLib, /mergeNdhWithLegacyClearance\(stored/);
+  assert.match(ndhLib, /NDH_MIN_LIFE_DAYS/);
   assert.match(orderPage, /attachNdhPrices/);
   assert.doesNotMatch(orderPage, /attachCatalogPrices/);
   assert.match(orderPage, /buildOrderDownloadCsv/);

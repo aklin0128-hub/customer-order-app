@@ -157,6 +157,7 @@ export function parseNdhPrice(value: unknown): string | undefined {
 /** Warehouse `Life` (days left). Null when blank/unreadable. */
 export function parseNdhLifeDays(value: unknown): number | null {
   if (value == null || value === "") return null;
+  if (value instanceof Date) return null;
   if (typeof value === "number" && Number.isFinite(value)) return value;
   const text = String(value).trim();
   if (!text) return null;
@@ -167,10 +168,55 @@ export function parseNdhLifeDays(value: unknown): number | null {
 
 /** Skip warehouse rows with fewer than 15 days of Life remaining. */
 export const NDH_MIN_LIFE_DAYS = 15;
+const NDH_TZ = "America/New_York";
 
-function shouldSkipShortLife(value: unknown) {
-  const life = parseNdhLifeDays(value);
-  return life !== null && life < NDH_MIN_LIFE_DAYS;
+export function ndhCalendarDay(now = new Date(), timeZone = NDH_TZ) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+/** Whole calendar days from today (NY) until the expiry date. */
+export function ndhCalendarDaysUntil(expiryDate?: string, now = new Date()) {
+  const exp = String(expiryDate || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(exp)) return null;
+  const today = ndhCalendarDay(now);
+  const [ty, tm, td] = today.split("-").map(Number);
+  const [ey, em, ed] = exp.split("-").map(Number);
+  const start = Date.UTC(ty, (tm || 1) - 1, td || 1);
+  const end = Date.UTC(ey, (em || 1) - 1, ed || 1);
+  return Math.round((end - start) / 86400000);
+}
+
+export function isNdhLifeHeader(norm: string) {
+  const cell = String(norm || "").trim().toLowerCase();
+  if (!cell || cell.includes("slife") || cell.includes("shelflife")) return false;
+  return (
+    cell === "life" ||
+    cell === "lifed" ||
+    cell === "lifedays" ||
+    cell === "lifeday" ||
+    cell === "dayslife" ||
+    cell === "daysleft" ||
+    cell === "dayleft" ||
+    cell === "daysremaining" ||
+    (cell.startsWith("life") && !cell.includes("shelf"))
+  );
+}
+
+/** Prefer the Life column; if missing, use Exp Date vs America/New_York today. */
+export function shouldSkipNdhShortLife(
+  lifeValue: unknown,
+  expiryDate?: string,
+  now = new Date()
+) {
+  const life = parseNdhLifeDays(lifeValue);
+  if (life !== null) return life < NDH_MIN_LIFE_DAYS;
+  const days = ndhCalendarDaysUntil(expiryDate, now);
+  return days !== null && days < NDH_MIN_LIFE_DAYS;
 }
 
 function applyDefaults(row: ParsedNdhListRow, defaults?: NdhListDefaults): ParsedNdhListRow {
@@ -235,14 +281,18 @@ export function mergeNdhListRows(rows: ParsedNdhListRow[]): ParsedNdhListRow[] {
   return order.map((key) => map.get(key)!);
 }
 
-function rowsFromMatrix(matrix: unknown[][], defaults?: NdhListDefaults): ParsedNdhListRow[] {
+function rowsFromMatrix(
+  matrix: unknown[][],
+  defaults?: NdhListDefaults,
+  now = new Date()
+): ParsedNdhListRow[] {
   if (!matrix.length) return [];
 
   const headerIndex = findHeaderRowIndex(matrix);
   const headerRow = headerIndex >= 0 ? matrix[headerIndex] : matrix[0];
   const headerCells = (headerRow || []).map(cleanHeader);
   const mapped = headerCells.map((cell) => HEADER_ALIASES[cell]);
-  const lifeIndex = headerCells.findIndex((cell) => cell === "life");
+  const lifeIndex = headerCells.findIndex((cell) => isNdhLifeHeader(cell));
   const tpIndex = headerCells.findIndex((cell) => cell === "tp");
   const hasSkuHeader = mapped.includes("sku");
 
@@ -282,7 +332,8 @@ function rowsFromMatrix(matrix: unknown[][], defaults?: NdhListDefaults): Parsed
       lastSku = next.sku;
       if (next.description) lastDescription = next.description;
       if (next.clearancePrice) lastPrice = next.clearancePrice;
-      if (lifeIndex >= 0 && shouldSkipShortLife(raw[lifeIndex])) continue;
+      const lifeValue = lifeIndex >= 0 ? raw[lifeIndex] : undefined;
+      if (shouldSkipNdhShortLife(lifeValue, next.expiryDate, now)) continue;
       out.push(next);
     }
     return mergeNdhListRows(out);
@@ -304,6 +355,7 @@ function rowsFromMatrix(matrix: unknown[][], defaults?: NdhListDefaults): Parsed
       defaults
     );
     if (!isIsoExpiry(next.expiryDate)) continue;
+    if (shouldSkipNdhShortLife(undefined, next.expiryDate, now)) continue;
     out.push(next);
   }
 
@@ -316,16 +368,24 @@ function splitDelimitedLine(line: string) {
   return line.trim().split(/\s+/);
 }
 
-export function parseNdhListText(text: string, defaults?: NdhListDefaults): ParsedNdhListRow[] {
+export function parseNdhListText(
+  text: string,
+  defaults?: NdhListDefaults,
+  now = new Date()
+): ParsedNdhListRow[] {
   const lines = String(text || "")
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
   const matrix = lines.map(splitDelimitedLine);
-  return rowsFromMatrix(matrix, defaults);
+  return rowsFromMatrix(matrix, defaults, now);
 }
 
-export function parseNdhListWorkbook(buffer: Buffer, defaults?: NdhListDefaults): ParsedNdhListRow[] {
+export function parseNdhListWorkbook(
+  buffer: Buffer,
+  defaults?: NdhListDefaults,
+  now = new Date()
+): ParsedNdhListRow[] {
   const workbook = XLSX.read(buffer, { type: "buffer", cellDates: true });
   const sheetName = workbook.SheetNames[0];
   if (!sheetName) return [];
@@ -335,7 +395,7 @@ export function parseNdhListWorkbook(buffer: Buffer, defaults?: NdhListDefaults)
     raw: true,
     defval: "",
   });
-  return rowsFromMatrix(matrix, defaults);
+  return rowsFromMatrix(matrix, defaults, now);
 }
 
 export function parseNdhUpload(input: {

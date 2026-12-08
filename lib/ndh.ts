@@ -11,7 +11,12 @@ import {
   type ClearanceRecord,
 } from "@/lib/clearance";
 import { isDiscontinuedStatus } from "@/lib/orderableCatalog";
-import { isValidNdhSku, ndhListingKey } from "@/lib/ndhListParse";
+import {
+  NDH_MIN_LIFE_DAYS,
+  isValidNdhSku,
+  ndhCalendarDaysUntil,
+  ndhListingKey,
+} from "@/lib/ndhListParse";
 
 export { ndhListingKey, parseNdhListingKey } from "@/lib/ndhListParse";
 
@@ -116,12 +121,13 @@ export async function getNdhProducts(options?: {
   activeOnly?: boolean;
   records?: NdhRecord[];
 }): Promise<NdhProduct[]> {
-  const stored = options?.records || (await getNdhRecords());
-  const records = options?.records
-    ? stored
-    : mergeNdhWithLegacyClearance(stored, await getClearanceRecords());
+  const records = options?.records || (await getNdhRecords());
   const visible = options?.activeOnly
-    ? records.filter((record) => isClearanceVisibleToCustomers(record))
+    ? records.filter((record) => {
+        const days = ndhCalendarDaysUntil(record.expiryDate);
+        if (days !== null && days < NDH_MIN_LIFE_DAYS) return false;
+        return isClearanceVisibleToCustomers(record);
+      })
     : records;
 
   const fromCatalog = await getClearanceProducts({
