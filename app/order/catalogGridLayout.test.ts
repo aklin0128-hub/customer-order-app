@@ -133,6 +133,11 @@ test("inventory cue is first and History is second on every card", () => {
   assert.match(orderCss, /\.catalog-qty-card-status-stack\s*\{[^}]*flex-direction:\s*column/);
 });
 
+test("mobile dual case/box buttons stay a two-by-two grid", () => {
+  assert.match(orderCss, /catalog-qty-card-stepper > div:not\(\.catalog-qty-dual\)/);
+  assert.match(orderCss, /\.catalog-qty-card-stepper \.catalog-qty-dual\s*\{[^}]*grid-template-columns:\s*1fr 1fr/);
+});
+
 test("catalog qty input keeps a dark fill so iPad Safari shows the number", () => {
   assert.match(orderCss, /\.catalog-qty-step-input\s*\{[^}]*-webkit-text-fill-color:\s*#111827/);
   assert.match(orderCss, /\.catalog-qty-step-input\s*\{[^}]*color:\s*#111827/);
