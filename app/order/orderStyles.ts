@@ -357,20 +357,20 @@ export const catalogStepBtnStyle: CSSProperties = {
   lineHeight: 1,
 };
 export const catalogStepInputStyle: CSSProperties = {
-  width: 32,
-  minWidth: 32,
-  flex: "0 0 32px",
-  height: 44,
-  borderRadius: 10,
-  border: "1px solid #d1d5db",
+  width: "100%",
+  minWidth: 0,
+  maxWidth: 48,
+  height: 28,
+  borderRadius: 0,
+  border: "none",
   textAlign: "center",
   fontSize: 16,
   fontWeight: 800,
   color: "#111827",
-  background: "#ffffff",
+  background: "transparent",
   outline: "none",
   boxSizing: "border-box",
-  padding: "0 2px",
+  padding: 0,
 };
 export const stepperStyle: CSSProperties = {
   display: "grid",
