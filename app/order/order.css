@@ -2331,10 +2331,13 @@
 }
 
 .catalog-qty-dual-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: 32px 3.6em;
   align-items: center;
   justify-content: center;
+  justify-items: center;
   gap: 4px;
+  width: 100%;
   min-width: 0;
 }
 
@@ -2376,37 +2379,44 @@
 }
 
 .catalog-qty-card-qty-mid {
-  display: flex;
+  display: grid;
+  grid-template-columns: 32px 3.6em;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
   min-width: 0;
 }
 
 .catalog-qty-card-unit-beside {
-  flex: 1 1 auto;
-  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 3.6em;
+  min-width: 3.6em;
   max-width: 3.6em;
+  height: 22px;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 10px;
   font-weight: 800;
+  letter-spacing: 0.02em;
   color: #0f766e;
-  line-height: 1.1;
-  text-align: left;
+  line-height: 1;
+  text-align: center;
   white-space: nowrap;
-  padding: 0 2px;
-  border: none;
-  background: transparent;
-  height: auto;
+  padding: 0 4px;
+  border: 1px solid #ccfbf1;
+  background: #f0fdfa;
+  border-radius: 999px;
 }
 
 button.catalog-qty-card-unit-beside {
   border: 1px solid #99f6e4;
-  background: #f0fdfa;
-  border-radius: 8px;
-  padding: 0 6px;
   cursor: pointer;
+  height: 28px;
 }
 
 .catalog-qty-step-btn {
@@ -2427,6 +2437,7 @@ button.catalog-qty-card-unit-beside {
   opacity: 1;
   padding: 0 2px;
   line-height: 42px;
+  font-variant-numeric: tabular-nums;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -2929,7 +2940,7 @@ button.catalog-qty-card-unit-beside {
 
 .order-cart-qty {
   display: grid;
-  grid-template-columns: 40px 44px auto 40px;
+  grid-template-columns: 40px 44px 3.6em 40px;
   gap: 4px;
   align-items: center;
 }
@@ -2959,13 +2970,26 @@ button.catalog-qty-card-unit-beside {
 }
 
 .order-cart-qty-um {
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 3.6em;
+  min-width: 3.6em;
+  height: 22px;
+  font-size: 10px;
   font-weight: 800;
+  letter-spacing: 0.02em;
   color: #0f766e;
-  line-height: 1.1;
-  text-align: left;
-  min-width: 2.6em;
-  padding: 0 2px;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+  border: 1px solid #ccfbf1;
+  background: #f0fdfa;
+  border-radius: 999px;
 }
 
 .order-cart-qty-btn {
@@ -3839,10 +3863,11 @@ button.catalog-qty-card-unit-beside {
   }
 
   .catalog-qty-card-stepper button.catalog-qty-card-unit-beside {
-    width: auto !important;
-    min-width: 0 !important;
-    height: 44px !important;
-    font-size: 11px !important;
+    width: 3.6em !important;
+    min-width: 3.6em !important;
+    max-width: 3.6em !important;
+    height: 28px !important;
+    font-size: 10px !important;
     padding: 0 4px !important;
   }
 
