@@ -59,6 +59,29 @@ export function resolveSellUnit(
   return defaultSellUnit(item);
 }
 
+/** Boxes in one case. Admin override wins; otherwise first number in size like 6X10X7.8 OZ. */
+export function parseBoxesPerCase(size?: string, override?: string | number): number {
+  const fromOverride = Number(String(override ?? "").trim());
+  if (Number.isInteger(fromOverride) && fromOverride >= 2 && fromOverride <= 99) return fromOverride;
+  const match = String(size || "")
+    .trim()
+    .match(/^(\d+)\s*[xX×/]/);
+  if (!match) return 0;
+  const n = Number(match[1]);
+  if (Number.isInteger(n) && n >= 2 && n <= 24) return n;
+  return 0;
+}
+
+export function splitBoxCaseQty(qty: number, boxesPerCase: number) {
+  const total = Math.max(0, Math.floor(Number(qty) || 0));
+  if (boxesPerCase < 2) return { cases: 0, boxes: total, total };
+  return {
+    cases: Math.floor(total / boxesPerCase),
+    boxes: total % boxesPerCase,
+    total,
+  };
+}
+
 export function cycleSellUnit(current: SellUnit, item?: { um?: string; orderUnits?: string }): SellUnit {
   const allowed = allowedSellUnits(resolveOrderUnitsMode(item));
   if (allowed.length < 2) return allowed[0] || current;

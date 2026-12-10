@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 
+import { parseBoxesPerCase, resolveOrderUnitsMode } from "@/lib/orderUnit";
 import { cartLinePoolKey } from "@/lib/orderNhItems";
 import { formatLinesAndCases } from "@/lib/countLabel";
 import { getCatalogItemBySku, isOrderableItem } from "../catalogUtils";
@@ -148,6 +149,10 @@ export function OrderCartSection({
               {items.map((item) => {
                 const catalogItem = getCatalogItemBySku(item.sku);
                 const cleanSku = item.sku.toUpperCase();
+                const pack = parseBoxesPerCase(catalogItem?.size, catalogItem?.boxesPerCase);
+                const unitMode = resolveOrderUnitsMode(catalogItem);
+                const dualBoxCase =
+                  !item.ndh && !item.nhItems && pack >= 2 && (unitMode === "both" || unitMode === "bx");
                 const lineKey = cartLinePoolKey(item);
                 const lineUnavailable =
                   unavailableKey.has(lineKey) ||
@@ -210,7 +215,7 @@ export function OrderCartSection({
                         <span className="order-cart-qty-um">
                           {item.ndh || item.nhItems
                             ? t.unitCase
-                            : item.um === "BX"
+                            : dualBoxCase || item.um === "BX"
                               ? t.unitBox
                               : item.um === "EA"
                                 ? t.unitEach
@@ -220,6 +225,22 @@ export function OrderCartSection({
                           +
                         </button>
                       </div>
+                      {dualBoxCase ? (
+                        <div className="order-cart-qty-dual">
+                          <button type="button" className="order-cart-qty-dual-btn" onClick={() => onAdjustQty(item.sku, -pack, item.nhItems, item.ndh, item.expiryDate)}>
+                            − {t.unitCase}
+                          </button>
+                          <button type="button" className="order-cart-qty-dual-btn" onClick={() => onAdjustQty(item.sku, pack, item.nhItems, item.ndh, item.expiryDate)}>
+                            + {t.unitCase}
+                          </button>
+                          <button type="button" className="order-cart-qty-dual-btn" onClick={() => onAdjustQty(item.sku, -1, item.nhItems, item.ndh, item.expiryDate)}>
+                            − {t.unitBox}
+                          </button>
+                          <button type="button" className="order-cart-qty-dual-btn" onClick={() => onAdjustQty(item.sku, 1, item.nhItems, item.ndh, item.expiryDate)}>
+                            + {t.unitBox}
+                          </button>
+                        </div>
+                      ) : null}
                       <button type="button" onClick={() => onRemove(item.sku, item.nhItems, item.ndh, item.expiryDate)} className="order-cart-remove-btn">
                         {t.remove}
                       </button>

@@ -116,6 +116,7 @@ import { ndhListingKey } from "@/lib/ndhListParse";
 import { attachNdhPrices, buildOrderDownloadCsv } from "@/lib/orderSubmitEmail";
 import {
   attachSellUnits,
+  parseBoxesPerCase,
   resolveOrderUnitsMode,
   resolveSellUnit,
   type SellUnit,
@@ -2618,13 +2619,17 @@ export default function OrderPage() {
       const clean = sku.toUpperCase();
       const item = getCatalogItemBySku(clean);
       const mode = resolveOrderUnitsMode(item);
+      const pack = parseBoxesPerCase(item?.size, item?.boxesPerCase);
+      const dual = pack >= 2 && (mode === "both" || mode === "bx");
       return {
-        sellUnit: resolveSellUnit(item, catalogUnitMap[clean]),
-        allowUnitChoice: mode === "both",
+        sellUnit: dual ? "BX" : resolveSellUnit(item, catalogUnitMap[clean]),
+        allowUnitChoice: mode === "both" && !dual,
         onSellUnitChange: setSellUnitForSku,
         unitCaseLabel: t.unitCase,
         unitBoxLabel: t.unitBox,
         unitEachLabel: t.unitEach,
+        boxesPerCase: dual ? pack : 0,
+        showCaseBoxSteppers: dual,
       };
     },
     [catalogUnitMap, catalogVersion, setSellUnitForSku, t.unitBox, t.unitCase, t.unitEach]

@@ -37,6 +37,7 @@ type Product = {
   size?: string;
   um?: string;
   orderUnits?: string;
+  boxesPerCase?: number;
   barcode?: string;
   upc?: string;
   limitedQty?: string;
@@ -124,6 +125,7 @@ export default function AdminProductsPage() {
   const [categories, setCategories] = useState<string[]>([]);
   const [size, setSize] = useState("");
   const [orderUnits, setOrderUnits] = useState("");
+  const [boxesPerCase, setBoxesPerCase] = useState("");
   const [barcode, setBarcode] = useState("");
   const [upc, setUpc] = useState("");
   const [limitedQty, setLimitedQty] = useState("");
@@ -281,6 +283,7 @@ export default function AdminProductsPage() {
     });
     setSize(p.size || "");
     setOrderUnits(String(p.orderUnits || ""));
+    setBoxesPerCase(p.boxesPerCase ? String(p.boxesPerCase) : "");
     setBarcode(p.barcode || "");
     setUpc(p.upc || "");
     setLimitedQty(p.limitedQty || "");
@@ -390,6 +393,8 @@ export default function AdminProductsPage() {
     setStatus("NORMAL");
     setCategories([]);
     setSize("");
+    setOrderUnits("");
+    setBoxesPerCase("");
     setBarcode("");
     setUpc("");
     setLimitedQty("");
@@ -436,6 +441,7 @@ export default function AdminProductsPage() {
           categories,
           size,
           orderUnits,
+          boxesPerCase,
           barcode,
           upc,
           limitedQty,
@@ -495,7 +501,7 @@ export default function AdminProductsPage() {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authed, formDirty, uploadingNewPdf, sku, name, brand, status, categories, size, orderUnits, barcode, upc, limitedQty, palletSize, imageUrl, isNew, justAdded, outOfStock, newItemComingSoon, newItemDescription, newItemDescriptionPdfUrl, newPublishedDate, newItemComingDate, newItemListPrice]);
+  }, [authed, formDirty, uploadingNewPdf, sku, name, brand, status, categories, size, orderUnits, boxesPerCase, barcode, upc, limitedQty, palletSize, imageUrl, isNew, justAdded, outOfStock, newItemComingSoon, newItemDescription, newItemDescriptionPdfUrl, newPublishedDate, newItemComingDate, newItemListPrice]);
 
   const uploadNewItemPdf = async (file: File | null) => {
     const finalSku = sku.trim().toUpperCase();
@@ -912,6 +918,16 @@ export default function AdminProductsPage() {
                   <option value="ea">Each only</option>
                   <option value="both">Case or Box</option>
                 </select>
+              </div>
+              <div>
+                <label className="admin-field-label">Boxes per case</label>
+                <input
+                  value={boxesPerCase}
+                  onChange={(e) => updateText(setBoxesPerCase, e.target.value)}
+                  style={inputStyle}
+                  placeholder="blank = from Size (6X10… → 6)"
+                  inputMode="numeric"
+                />
               </div>
               <div>
                 <label className="admin-field-label">Limited qty</label>

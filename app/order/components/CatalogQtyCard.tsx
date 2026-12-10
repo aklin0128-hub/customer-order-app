@@ -109,6 +109,8 @@ export function CatalogQtyCard({
   unitCaseLabel = "Case",
   unitBoxLabel = "Box",
   unitEachLabel = "Each",
+  boxesPerCase = 0,
+  showCaseBoxSteppers = false,
 }: {
   item: CatalogItem;
   qty: string;
@@ -172,6 +174,8 @@ export function CatalogQtyCard({
   unitCaseLabel?: string;
   unitBoxLabel?: string;
   unitEachLabel?: string;
+  boxesPerCase?: number;
+  showCaseBoxSteppers?: boolean;
 }) {
   const [draftCategory, setDraftCategory] = useState<string | null>(null);
   const [categorySaving, setCategorySaving] = useState(false);
@@ -185,8 +189,14 @@ export function CatalogQtyCard({
     showComingDate && comingDateLabel && item.newItemComingDate
       ? formatNewItemComingDate(item.newItemComingDate, lang)
       : null;
-  const unitText =
-    sellUnit === "BX" ? unitBoxLabel : sellUnit === "EA" ? unitEachLabel : unitCaseLabel;
+  const dualSteppers = Boolean(showCaseBoxSteppers && boxesPerCase >= 2);
+  const unitText = dualSteppers
+    ? unitBoxLabel
+    : sellUnit === "BX"
+      ? unitBoxLabel
+      : sellUnit === "EA"
+        ? unitEachLabel
+        : unitCaseLabel;
   const hasQty = Number(qty) > 0;
   const qtyNum = Number(qty) || 0;
   const showBogoRoundUp =
@@ -477,6 +487,9 @@ export function CatalogQtyCard({
         <div style={inCartTagStyle}>
           {inCartLabel}: {qty}
           {` ${unitText}`}
+          {dualSteppers && qtyNum >= boxesPerCase
+            ? ` · ${Math.floor(qtyNum / boxesPerCase)} ${unitCaseLabel} + ${qtyNum % boxesPerCase} ${unitBoxLabel}`
+            : ""}
         </div>
       ) : null}
     </>
@@ -533,6 +546,75 @@ export function CatalogQtyCard({
 
       {hideQtyControls ? null : (
       <div className="catalog-qty-card-stepper">
+        {dualSteppers ? (
+          <>
+            <div className="catalog-qty-dual-head">
+              <input
+                className="catalog-qty-step-input"
+                value={qty}
+                onChange={(e) => {
+                  onSellUnitChange?.(item.sku, "BX");
+                  onUpdateQty(item.sku, e.target.value);
+                }}
+                placeholder="0"
+                size={3}
+                inputMode="numeric"
+                disabled={disabled || orderingBlocked}
+                style={{ ...catalogStepInputStyle, opacity: disabled || orderingBlocked ? 0.5 : 1 }}
+              />
+              <span className="catalog-qty-card-unit-beside">{unitBoxLabel}</span>
+            </div>
+            <div className="catalog-qty-dual-hint">
+              1 {unitCaseLabel} = {boxesPerCase} {unitBoxLabel}
+            </div>
+            <div className="catalog-qty-dual">
+              <button
+                type="button"
+                className="catalog-qty-dual-btn"
+                disabled={disabled || orderingBlocked}
+                onClick={() => {
+                  onSellUnitChange?.(item.sku, "BX");
+                  onAdjust(item.sku, -boxesPerCase);
+                }}
+              >
+                − {unitCaseLabel}
+              </button>
+              <button
+                type="button"
+                className="catalog-qty-dual-btn"
+                disabled={disabled || orderingBlocked}
+                onClick={() => {
+                  onSellUnitChange?.(item.sku, "BX");
+                  onAdjust(item.sku, boxesPerCase);
+                }}
+              >
+                + {unitCaseLabel}
+              </button>
+              <button
+                type="button"
+                className="catalog-qty-dual-btn"
+                disabled={disabled || orderingBlocked}
+                onClick={() => {
+                  onSellUnitChange?.(item.sku, "BX");
+                  onAdjust(item.sku, -1);
+                }}
+              >
+                − {unitBoxLabel}
+              </button>
+              <button
+                type="button"
+                className="catalog-qty-dual-btn"
+                disabled={disabled || orderingBlocked}
+                onClick={() => {
+                  onSellUnitChange?.(item.sku, "BX");
+                  onAdjust(item.sku, 1);
+                }}
+              >
+                + {unitBoxLabel}
+              </button>
+            </div>
+          </>
+        ) : (
         <div style={catalogStepperStyle}>
           <button
             type="button"
@@ -580,6 +662,7 @@ export function CatalogQtyCard({
             +
           </button>
         </div>
+        )}
         {showBogoRoundUp ? (
           <button
             type="button"

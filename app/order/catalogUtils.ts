@@ -291,6 +291,10 @@ export function withCatalogCardFields<T extends CatalogItem>(item: T, catalogIte
   return {
     ...item,
     ...(src.palletSize ? { palletSize: src.palletSize } : {}),
+    ...(src.um ? { um: src.um } : {}),
+    ...(src.orderUnits ? { orderUnits: src.orderUnits } : {}),
+    ...(src.size ? { size: src.size } : {}),
+    ...(src.boxesPerCase ? { boxesPerCase: src.boxesPerCase } : {}),
     ...(src.inventory !== undefined && src.inventory !== null ? { inventory: src.inventory } : {}),
     upc: src.upc || item.upc,
     barcode: src.barcode || item.barcode,

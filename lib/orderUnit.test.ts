@@ -7,8 +7,10 @@ import { fileURLToPath } from "node:url";
 import {
   attachSellUnits,
   defaultSellUnit,
+  parseBoxesPerCase,
   resolveOrderUnitsMode,
   resolveSellUnit,
+  splitBoxCaseQty,
 } from "./orderUnit";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -46,12 +48,22 @@ test("attachSellUnits writes UM on catalog lines only", () => {
   assert.equal(lines[2].um, undefined);
 });
 
+test("size 6X10X7.8 OZ means 6 boxes per case", () => {
+  assert.equal(parseBoxesPerCase("6X10X7.8 OZ"), 6);
+  assert.equal(parseBoxesPerCase("10X40X2.11 OZ"), 10);
+  assert.equal(parseBoxesPerCase("6X3.3 LB"), 6);
+  assert.equal(parseBoxesPerCase("CS"), 0);
+  assert.equal(parseBoxesPerCase("6X10X7.8 OZ", 10), 10);
+  assert.deepEqual(splitBoxCaseQty(13, 6), { cases: 2, boxes: 1, total: 13 });
+});
+
 test("order UI puts Case/Box/Each beside the qty number", () => {
   const card = readFileSync(join(here, "../app/order/components/CatalogQtyCard.tsx"), "utf8");
   const products = readFileSync(join(here, "../app/admin/products/page.tsx"), "utf8");
   const email = readFileSync(join(here, "./orderSubmitEmail.ts"), "utf8");
   const copy = readFileSync(join(here, "../app/order/orderCopy.ts"), "utf8");
   assert.match(card, /catalog-qty-card-qty-mid/);
+  assert.match(card, /catalog-qty-dual/);
   assert.match(card, /catalog-qty-card-unit-beside/);
   assert.match(card, /cycleSellUnit/);
   assert.match(card, /unitEachLabel/);
