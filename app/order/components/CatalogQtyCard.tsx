@@ -109,7 +109,7 @@ export function CatalogQtyCard({
   unitCaseLabel = "Case",
   unitBoxLabel = "Box",
   unitEachLabel = "Each",
-  unitBagLabel = "Bag",
+  unitBagLabel = "BG",
   boxesPerCase = 0,
   showCaseBoxSteppers = false,
   canEditBoxesPerCase = false,
@@ -202,10 +202,8 @@ export function CatalogQtyCard({
       ? formatNewItemComingDate(item.newItemComingDate, lang)
       : null;
   const dualSteppers = Boolean(showCaseBoxSteppers && boxesPerCase >= 2);
-  const dualInnerUnit: SellUnit =
-    sellUnit === "EA" ? "EA" : sellUnit === "BG" ? "BG" : "BX";
-  const dualInnerLabel =
-    dualInnerUnit === "EA" ? unitEachLabel : dualInnerUnit === "BG" ? unitBagLabel : unitBoxLabel;
+  const dualInnerUnit: SellUnit = sellUnit === "EA" ? "EA" : "BX";
+  const dualInnerLabel = dualInnerUnit === "EA" ? unitEachLabel : unitBoxLabel;
   const unitText = dualSteppers
     ? dualInnerLabel
     : sellUnit === "BX"

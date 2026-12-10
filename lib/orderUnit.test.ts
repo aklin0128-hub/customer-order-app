@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   attachSellUnits,
   defaultSellUnit,
+  isPackChoiceMode,
   parseBoxesPerCase,
   resolveOrderUnitsMode,
   resolveSellUnit,
@@ -15,7 +16,7 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-test("BX catalog items default to Case or Box, CS stays case-only, EA is each, BG is bag", () => {
+test("BX catalog items default to Case or Box, CS stays case-only, EA is each, BG is BG", () => {
   assert.equal(resolveOrderUnitsMode({ um: "BX" }), "both");
   assert.equal(defaultSellUnit({ um: "BX" }), "BX");
   assert.equal(resolveOrderUnitsMode({ um: "CS" }), "cs");
@@ -24,6 +25,7 @@ test("BX catalog items default to Case or Box, CS stays case-only, EA is each, B
   assert.equal(defaultSellUnit({ um: "EA" }), "EA");
   assert.equal(resolveOrderUnitsMode({ um: "BG" }), "bg");
   assert.equal(defaultSellUnit({ um: "BG" }), "BG");
+  assert.equal(isPackChoiceMode("bg"), false);
   assert.equal(resolveOrderUnitsMode({ um: "BX", orderUnits: "bx" }), "bx");
   assert.equal(resolveOrderUnitsMode({ um: "CS", orderUnits: "both" }), "both");
   assert.equal(resolveOrderUnitsMode({ um: "CS", orderUnits: "ea" }), "ea");
@@ -81,6 +83,5 @@ test("order UI puts Case/Box/Each beside the qty number", () => {
   assert.match(products, /Each only/);
   assert.match(email, /item\.um/);
   assert.match(copy, /unitEach:/);
-  assert.match(copy, /unitBag:/);
-  assert.match(products, /Bag only/);
+  assert.match(copy, /unitBag:\s*"BG"/);
 });

@@ -27,7 +27,7 @@ export function parseOrderUnitsMode(value?: string): OrderUnitsMode | "" {
   return "";
 }
 
-/** BX catalog items default to Case or Box. EA stays each. BG (rice bags) stays bag. Others stay Case. */
+/** BX catalog items default to Case or Box. EA stays each. BG (rice) is bag-only like CS. Others stay Case. */
 export function resolveOrderUnitsMode(item?: { um?: string; orderUnits?: string }): OrderUnitsMode {
   const override = parseOrderUnitsMode(item?.orderUnits);
   if (override) return override;
@@ -48,12 +48,11 @@ export function allowedSellUnits(mode: OrderUnitsMode): SellUnit[] {
 
 export function dualInnerSellUnit(mode: OrderUnitsMode): SellUnit {
   if (mode === "ea") return "EA";
-  if (mode === "bg") return "BG";
   return "BX";
 }
 
 export function isPackChoiceMode(mode: OrderUnitsMode): boolean {
-  return mode === "both" || mode === "bx" || mode === "ea" || mode === "bg";
+  return mode === "both" || mode === "bx" || mode === "ea";
 }
 
 export function defaultSellUnit(item?: { um?: string; orderUnits?: string }): SellUnit {

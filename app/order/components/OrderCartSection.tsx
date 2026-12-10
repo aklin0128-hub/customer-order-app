@@ -155,9 +155,8 @@ export function OrderCartSection({
                   !item.ndh &&
                   !item.nhItems &&
                   pack >= 2 &&
-                  (unitMode === "both" || unitMode === "bx" || unitMode === "ea" || unitMode === "bg");
-                const dualInnerLabel =
-                  unitMode === "ea" ? t.unitEach : unitMode === "bg" ? t.unitBag : t.unitBox;
+                  (unitMode === "both" || unitMode === "bx" || unitMode === "ea");
+                const dualInnerLabel = unitMode === "ea" ? t.unitEach : t.unitBox;
                 const lineKey = cartLinePoolKey(item);
                 const lineUnavailable =
                   unavailableKey.has(lineKey) ||

@@ -2673,8 +2673,7 @@ export default function OrderPage() {
         showCaseBoxSteppers: dual,
         canEditBoxesPerCase: showAdminEditLinks && isPackChoiceMode(mode),
         onBoxesPerCaseChange: showAdminEditLinks ? handleAdminBoxesPerCaseChange : undefined,
-        boxesPerCaseLabel:
-          mode === "ea" ? t.eachPerCase : mode === "bg" ? t.bagsPerCase : t.boxesPerCase,
+        boxesPerCaseLabel: mode === "ea" ? t.eachPerCase : t.boxesPerCase,
       };
     },
     [
@@ -2683,7 +2682,6 @@ export default function OrderPage() {
       handleAdminBoxesPerCaseChange,
       setSellUnitForSku,
       showAdminEditLinks,
-      t.bagsPerCase,
       t.boxesPerCase,
       t.eachPerCase,
       t.unitBag,
