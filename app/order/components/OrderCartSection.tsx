@@ -209,26 +209,28 @@ export function OrderCartSection({
                         <button type="button" onClick={() => onAdjustQty(item.sku, -1, item.nhItems, item.ndh, item.expiryDate)} className="order-cart-qty-btn" aria-label="-">
                           −
                         </button>
-                        <input
-                          value={item.qty}
-                          onChange={(e) => onQtyInput(item.sku, e.target.value, item.nhItems, item.ndh, item.expiryDate)}
-                          inputMode="numeric"
-                          className="order-cart-qty-input"
-                          aria-label={item.sku}
-                        />
-                        <span className="order-cart-qty-um">
-                          {item.ndh || item.nhItems
-                            ? t.unitCase
-                            : dualBoxCase
-                              ? dualInnerLabel
-                              : item.um === "BX"
-                                ? t.unitBox
-                                : item.um === "EA"
-                                  ? t.unitEach
-                                  : item.um === "BG"
-                                    ? t.unitBag
-                                    : t.unitCase}
-                        </span>
+                        <div className="order-cart-qty-mid">
+                          <input
+                            value={item.qty}
+                            onChange={(e) => onQtyInput(item.sku, e.target.value, item.nhItems, item.ndh, item.expiryDate)}
+                            inputMode="numeric"
+                            className="order-cart-qty-input"
+                            aria-label={item.sku}
+                          />
+                          <span className="order-cart-qty-um">
+                            {item.ndh || item.nhItems
+                              ? t.unitCase
+                              : dualBoxCase
+                                ? dualInnerLabel
+                                : item.um === "BX"
+                                  ? t.unitBox
+                                  : item.um === "EA"
+                                    ? t.unitEach
+                                    : item.um === "BG"
+                                      ? t.unitBag
+                                      : t.unitCase}
+                          </span>
+                        </div>
                         <button type="button" onClick={() => onAdjustQty(item.sku, 1, item.nhItems, item.ndh, item.expiryDate)} className="order-cart-qty-btn" aria-label="+">
                           +
                         </button>

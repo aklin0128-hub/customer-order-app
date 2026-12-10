@@ -85,6 +85,6 @@ test("order UI puts Case/Box/Each beside the qty number", () => {
   assert.match(copy, /unitEach:/);
   assert.match(copy, /unitBag:\s*"BG"/);
   const css = readFileSync(join(here, "../app/order/order.css"), "utf8");
-  assert.match(css, /grid-template-columns:\s*32px 3\.6em/);
-  assert.match(css, /catalog-qty-card-unit-beside \{[\s\S]*?width:\s*3\.6em/);
+  assert.match(css, /catalog-qty-card-qty-mid \{[\s\S]*?flex-direction:\s*column/);
+  assert.match(css, /order-cart-qty-mid/);
 });
