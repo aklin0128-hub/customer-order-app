@@ -2300,6 +2300,15 @@
   min-width: 0;
 }
 
+.catalog-qty-card-unit-beside {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0f766e;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .catalog-qty-step-btn {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -2819,9 +2828,19 @@
 
 .order-cart-qty {
   display: grid;
-  grid-template-columns: 44px 52px 44px;
-  gap: 6px;
+  grid-template-columns: 40px 44px auto 40px;
+  gap: 4px;
   align-items: center;
+}
+
+.order-cart-qty-um {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0f766e;
+  line-height: 1.1;
+  text-align: left;
+  min-width: 2.6em;
+  padding: 0 2px;
 }
 
 .order-cart-qty-btn {
@@ -3685,6 +3704,13 @@
     border-radius: 10px !important;
   }
 
+  .catalog-qty-card-stepper button.catalog-qty-card-unit-beside {
+    width: auto !important;
+    min-width: 36px !important;
+    font-size: 11px !important;
+    padding: 0 6px !important;
+  }
+
   .catalog-qty-card-stepper input {
     min-height: 44px !important;
     font-size: 16px !important;
@@ -3695,8 +3721,8 @@
   }
 
   .catalog-qty-card-stepper > div {
-    grid-template-columns: 44px minmax(0, 1fr) 44px !important;
-    gap: 6px !important;
+    grid-template-columns: 44px minmax(0, 1fr) auto 44px !important;
+    gap: 4px !important;
   }
 
   .order-catalog-virtual-scroll {

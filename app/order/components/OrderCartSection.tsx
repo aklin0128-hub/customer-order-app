@@ -196,11 +196,6 @@ export function OrderCartSection({
                       ) : null}
                     </div>
                     <div className="order-cart-row-actions">
-                      {item.um && !item.ndh && !item.nhItems ? (
-                        <div style={{ fontSize: 10, fontWeight: 800, color: "#0f766e", textAlign: "right", marginBottom: 4 }}>
-                          {item.um === "BX" ? t.unitBox : t.unitCase}
-                        </div>
-                      ) : null}
                       <div className="order-cart-qty">
                         <button type="button" onClick={() => onAdjustQty(item.sku, -1, item.nhItems, item.ndh, item.expiryDate)} className="order-cart-qty-btn" aria-label="-">
                           −
@@ -212,6 +207,15 @@ export function OrderCartSection({
                           className="order-cart-qty-input"
                           aria-label={item.sku}
                         />
+                        <span className="order-cart-qty-um">
+                          {item.ndh || item.nhItems
+                            ? t.unitCase
+                            : item.um === "BX"
+                              ? t.unitBox
+                              : item.um === "EA"
+                                ? t.unitEach
+                                : t.unitCase}
+                        </span>
                         <button type="button" onClick={() => onAdjustQty(item.sku, 1, item.nhItems, item.ndh, item.expiryDate)} className="order-cart-qty-btn" aria-label="+">
                           +
                         </button>

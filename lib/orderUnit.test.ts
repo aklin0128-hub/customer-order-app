@@ -13,13 +13,16 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-test("BX catalog items default to Case or Box, CS stays case-only", () => {
+test("BX catalog items default to Case or Box, CS stays case-only, EA is each", () => {
   assert.equal(resolveOrderUnitsMode({ um: "BX" }), "both");
   assert.equal(defaultSellUnit({ um: "BX" }), "BX");
   assert.equal(resolveOrderUnitsMode({ um: "CS" }), "cs");
   assert.equal(defaultSellUnit({ um: "CS" }), "CS");
+  assert.equal(resolveOrderUnitsMode({ um: "EA" }), "ea");
+  assert.equal(defaultSellUnit({ um: "EA" }), "EA");
   assert.equal(resolveOrderUnitsMode({ um: "BX", orderUnits: "bx" }), "bx");
   assert.equal(resolveOrderUnitsMode({ um: "CS", orderUnits: "both" }), "both");
+  assert.equal(resolveOrderUnitsMode({ um: "CS", orderUnits: "ea" }), "ea");
 });
 
 test("saved unit is kept only when the SKU allows it", () => {
@@ -43,11 +46,16 @@ test("attachSellUnits writes UM on catalog lines only", () => {
   assert.equal(lines[2].um, undefined);
 });
 
-test("order UI exposes Case/Box picker", () => {
+test("order UI puts Case/Box/Each beside the qty number", () => {
   const card = readFileSync(join(here, "../app/order/components/CatalogQtyCard.tsx"), "utf8");
   const products = readFileSync(join(here, "../app/admin/products/page.tsx"), "utf8");
   const email = readFileSync(join(here, "./orderSubmitEmail.ts"), "utf8");
-  assert.match(card, /allowUnitChoice/);
+  const copy = readFileSync(join(here, "../app/order/orderCopy.ts"), "utf8");
+  assert.match(card, /catalog-qty-card-unit-beside/);
+  assert.match(card, /cycleSellUnit/);
+  assert.match(card, /unitEachLabel/);
   assert.match(products, /orderUnits/);
+  assert.match(products, /Each only/);
   assert.match(email, /item\.um/);
+  assert.match(copy, /unitEach:/);
 });

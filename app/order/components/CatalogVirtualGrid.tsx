@@ -40,6 +40,7 @@ type CatalogCardExtras = Partial<
     | "onSellUnitChange"
     | "unitCaseLabel"
     | "unitBoxLabel"
+    | "unitEachLabel"
   >
 >;
 

@@ -906,9 +906,10 @@ export default function AdminProductsPage() {
                   }}
                   style={inputStyle}
                 >
-                  <option value="">Catalog default (BX items: Case or Box)</option>
+                  <option value="">Catalog default (BX: Case or Box · EA: Each)</option>
                   <option value="cs">Case only</option>
                   <option value="bx">Box only</option>
+                  <option value="ea">Each only</option>
                   <option value="both">Case or Box</option>
                 </select>
               </div>

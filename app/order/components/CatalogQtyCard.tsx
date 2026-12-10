@@ -35,6 +35,7 @@ import {
 } from "../orderStyles";
 import { resolveCatalogUpc } from "@/lib/catalogUpc";
 import { getCatalogItemBySku } from "../catalogUtils";
+import { cycleSellUnit, type SellUnit } from "@/lib/orderUnit";
 import { ProductImage } from "./ProductImage";
 import { UpcBarcode } from "./UpcBarcode";
 
@@ -107,6 +108,7 @@ export function CatalogQtyCard({
   onSellUnitChange,
   unitCaseLabel = "Case",
   unitBoxLabel = "Box",
+  unitEachLabel = "Each",
 }: {
   item: CatalogItem;
   qty: string;
@@ -166,9 +168,10 @@ export function CatalogQtyCard({
   hideQtyControls?: boolean;
   sellUnit?: string;
   allowUnitChoice?: boolean;
-  onSellUnitChange?: (sku: string, unit: "CS" | "BX") => void;
+  onSellUnitChange?: (sku: string, unit: "CS" | "BX" | "EA") => void;
   unitCaseLabel?: string;
   unitBoxLabel?: string;
+  unitEachLabel?: string;
 }) {
   const [draftCategory, setDraftCategory] = useState<string | null>(null);
   const [categorySaving, setCategorySaving] = useState(false);
@@ -182,6 +185,8 @@ export function CatalogQtyCard({
     showComingDate && comingDateLabel && item.newItemComingDate
       ? formatNewItemComingDate(item.newItemComingDate, lang)
       : null;
+  const unitText =
+    sellUnit === "BX" ? unitBoxLabel : sellUnit === "EA" ? unitEachLabel : unitCaseLabel;
   const hasQty = Number(qty) > 0;
   const qtyNum = Number(qty) || 0;
   const showBogoRoundUp =
@@ -471,7 +476,7 @@ export function CatalogQtyCard({
       {hasQty ? (
         <div style={inCartTagStyle}>
           {inCartLabel}: {qty}
-          {sellUnit === "BX" ? ` ${unitBoxLabel}` : allowUnitChoice && sellUnit === "CS" ? ` ${unitCaseLabel}` : ""}
+          {` ${unitText}`}
         </div>
       ) : null}
     </>
@@ -528,50 +533,6 @@ export function CatalogQtyCard({
 
       {hideQtyControls ? null : (
       <div className="catalog-qty-card-stepper">
-        {allowUnitChoice && onSellUnitChange ? (
-          <div className="catalog-qty-card-unit" style={{ display: "flex", gap: 4, marginBottom: 6 }}>
-            <button
-              type="button"
-              onClick={() => onSellUnitChange(item.sku, "CS")}
-              disabled={disabled || orderingBlocked}
-              style={{
-                flex: 1,
-                border: sellUnit === "CS" ? "1.5px solid #0f766e" : "1px solid #d1d5db",
-                background: sellUnit === "CS" ? "#ccfbf1" : "#fff",
-                color: "#134e4a",
-                borderRadius: 8,
-                padding: "5px 4px",
-                fontSize: 11,
-                fontWeight: 800,
-                cursor: disabled || orderingBlocked ? "default" : "pointer",
-              }}
-            >
-              {unitCaseLabel}
-            </button>
-            <button
-              type="button"
-              onClick={() => onSellUnitChange(item.sku, "BX")}
-              disabled={disabled || orderingBlocked}
-              style={{
-                flex: 1,
-                border: sellUnit === "BX" ? "1.5px solid #0f766e" : "1px solid #d1d5db",
-                background: sellUnit === "BX" ? "#ccfbf1" : "#fff",
-                color: "#134e4a",
-                borderRadius: 8,
-                padding: "5px 4px",
-                fontSize: 11,
-                fontWeight: 800,
-                cursor: disabled || orderingBlocked ? "default" : "pointer",
-              }}
-            >
-              {unitBoxLabel}
-            </button>
-          </div>
-        ) : sellUnit === "BX" ? (
-          <div style={{ fontSize: 11, fontWeight: 800, color: "#0f766e", marginBottom: 4, textAlign: "center" }}>
-            {unitBoxLabel}
-          </div>
-        ) : null}
         <div style={catalogStepperStyle}>
           <button
             type="button"
@@ -592,6 +553,44 @@ export function CatalogQtyCard({
             disabled={disabled || orderingBlocked}
             style={{ ...catalogStepInputStyle, opacity: disabled || orderingBlocked ? 0.5 : 1 }}
           />
+          {allowUnitChoice && onSellUnitChange ? (
+            <button
+              type="button"
+              className="catalog-qty-card-unit-beside"
+              onClick={() =>
+                onSellUnitChange(item.sku, cycleSellUnit((sellUnit as SellUnit) || "CS", item))
+              }
+              disabled={disabled || orderingBlocked}
+              aria-label={unitText}
+              style={{
+                border: "1px solid #99f6e4",
+                background: "#f0fdfa",
+                color: "#0f766e",
+                borderRadius: 8,
+                padding: "0 6px",
+                height: 44,
+                fontSize: 11,
+                fontWeight: 800,
+                cursor: disabled || orderingBlocked ? "default" : "pointer",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {unitText}
+            </button>
+          ) : (
+            <span
+              className="catalog-qty-card-unit-beside"
+              style={{
+                color: "#0f766e",
+                fontSize: 11,
+                fontWeight: 800,
+                whiteSpace: "nowrap",
+                padding: "0 4px",
+              }}
+            >
+              {unitText}
+            </span>
+          )}
           <button
             type="button"
             className="catalog-qty-step-btn"

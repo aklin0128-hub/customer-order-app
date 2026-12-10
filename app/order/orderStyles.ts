@@ -338,8 +338,8 @@ export const inCartTagStyle: CSSProperties = {
 };
 export const catalogStepperStyle: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "44px minmax(0, 1fr) 44px",
-  gap: 6,
+  gridTemplateColumns: "44px minmax(0, 1fr) auto 44px",
+  gap: 4,
   alignItems: "center",
   marginTop: 0,
   paddingTop: 0,

@@ -110,6 +110,7 @@ test("attachNdhPrices fills PRICE from listing and sku fallback", () => {
 test("formatOrderLine appends BX unit", () => {
   assert.equal(formatOrderLine({ sku: "02042K", qty: "3", um: "BX" }), "02042K - 3 BX");
   assert.equal(formatOrderLine({ sku: "00003D", qty: "2", um: "CS" }), "00003D - 2");
+  assert.equal(formatOrderLine({ sku: "11111A", qty: "4", um: "EA" }), "11111A - 4 EA");
 });
 
 test("order download CSV only puts PRICE on NDH lines", () => {

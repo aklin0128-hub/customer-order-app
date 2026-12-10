@@ -53,7 +53,7 @@ export async function POST(req: Request) {
         return {
           sku: String(item?.sku || "").trim().toUpperCase(),
           qty: String(item?.qty || "").trim(),
-          um: umRaw === "BX" || umRaw === "CS" ? umRaw : undefined,
+          um: umRaw === "BX" || umRaw === "CS" || umRaw === "EA" ? umRaw : undefined,
           ndh,
           nhItems: Boolean(item?.nhItems) && !ndh,
           expiryDate: ndh ? String(item?.expiryDate || "").trim() || undefined : undefined,

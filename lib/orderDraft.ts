@@ -109,7 +109,7 @@ export function draftSaveFingerprint(input: {
     qty: sortedQtyEntries(input.catalogQtyMap),
     unit: Object.entries(input.catalogUnitMap || {})
       .map(([sku, um]) => [String(sku || "").toUpperCase(), String(um || "").toUpperCase()] as const)
-      .filter(([sku, um]) => sku && (um === "CS" || um === "BX"))
+      .filter(([sku, um]) => sku && (um === "CS" || um === "BX" || um === "EA"))
       .sort(([a], [b]) => a.localeCompare(b)),
     device: sortedQtyEntries(input.deviceQtyMap),
     removed: Object.keys(normalizeRemovedSkus(input.removedSkus)).sort(),
@@ -703,7 +703,7 @@ export function normalizeOrderDraft(
                   .trim()
                   .toUpperCase(),
               ])
-              .filter(([sku, um]) => sku && (um === "CS" || um === "BX"))
+              .filter(([sku, um]) => sku && (um === "CS" || um === "BX" || um === "EA"))
           )
         : undefined,
     deviceCarts: hasDevices ? deviceCarts : undefined,

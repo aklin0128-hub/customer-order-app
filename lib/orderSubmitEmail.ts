@@ -71,7 +71,10 @@ export function attachNdhPrices<T extends OrderEmailLine>(lines: T[], listings: 
 
 export function buildOrderDownloadCsv(items: OrderEmailLine[]) {
   if (items.some((item) => item.ndh)) return buildCsv(items, "ndh");
-  const showUm = items.some((item) => String(item.um || "").trim().toUpperCase() === "BX");
+  const showUm = items.some((item) => {
+    const um = String(item.um || "").trim().toUpperCase();
+    return um === "BX" || um === "EA";
+  });
   const rows = showUm ? [["SKU", "Qty", "UM"]] : [["SKU", "Qty"]];
   for (const item of items) {
     const sku = String(item.sku || "").trim().toUpperCase();

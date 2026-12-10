@@ -2336,9 +2336,9 @@ export default function OrderPage() {
         const um = (parts[2] || "").trim().toUpperCase();
         if (!sku || !qty) continue;
 
-        parsed.push({ sku, qty, um: um === "BX" || um === "CS" ? um : undefined });
+        parsed.push({ sku, qty, um: um === "BX" || um === "CS" || um === "EA" ? um : undefined });
         if (Number(qty) > 0) parsedMap[sku] = String(Number(qty));
-        if (um === "BX" || um === "CS") parsedUnits[sku] = um;
+        if (um === "BX" || um === "CS" || um === "EA") parsedUnits[sku] = um;
       }
 
       if (parsed.length === 0) {
@@ -2624,9 +2624,10 @@ export default function OrderPage() {
         onSellUnitChange: setSellUnitForSku,
         unitCaseLabel: t.unitCase,
         unitBoxLabel: t.unitBox,
+        unitEachLabel: t.unitEach,
       };
     },
-    [catalogUnitMap, catalogVersion, setSellUnitForSku, t.unitBox, t.unitCase]
+    [catalogUnitMap, catalogVersion, setSellUnitForSku, t.unitBox, t.unitCase, t.unitEach]
   );
 
   const favoriteCardProps = useCallback((sku: string) => {
@@ -3540,6 +3541,7 @@ export default function OrderPage() {
                       onAdjust={adjustCatalogQty}
                       onUpdateQty={updateCatalogQty}
                       {...favoriteCardProps(sku)}
+                      {...unitCardPropsForSku(sku)}
                     />
                   );
                 })}
@@ -3595,7 +3597,12 @@ export default function OrderPage() {
                       {...adminCardProps} highlight disabled={soldOut || notOrderable}
                       hideInventoryStatus
                       onAdjust={adjustClearanceQty} onUpdateQty={updateClearanceQty}
-                      {...favoriteCardProps(sku)} />
+                      {...favoriteCardProps(sku)}
+                      unitCaseLabel={t.unitCase}
+                      unitBoxLabel={t.unitBox}
+                      unitEachLabel={t.unitEach}
+                      sellUnit="CS"
+                    />
                   );
                 })}
               </div>
@@ -3633,7 +3640,12 @@ export default function OrderPage() {
                       hideInventoryStatus
                       onAdjust={(lineSku, delta) => adjustNdhQty(lineSku, delta, expiryDate)}
                       onUpdateQty={(lineSku, value) => updateNdhQty(lineSku, value, expiryDate)}
-                      {...favoriteCardProps(sku)} />
+                      {...favoriteCardProps(sku)}
+                      unitCaseLabel={t.unitCase}
+                      unitBoxLabel={t.unitBox}
+                      unitEachLabel={t.unitEach}
+                      sellUnit="CS"
+                    />
                   );
                 })}
               </div>
