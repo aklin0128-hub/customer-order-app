@@ -152,7 +152,11 @@ export function OrderCartSection({
                 const pack = parseBoxesPerCase(catalogItem?.size, catalogItem?.boxesPerCase);
                 const unitMode = resolveOrderUnitsMode(catalogItem);
                 const dualBoxCase =
-                  !item.ndh && !item.nhItems && pack >= 2 && (unitMode === "both" || unitMode === "bx");
+                  !item.ndh &&
+                  !item.nhItems &&
+                  pack >= 2 &&
+                  (unitMode === "both" || unitMode === "bx" || unitMode === "ea");
+                const dualInnerLabel = unitMode === "ea" ? t.unitEach : t.unitBox;
                 const lineKey = cartLinePoolKey(item);
                 const lineUnavailable =
                   unavailableKey.has(lineKey) ||
@@ -215,11 +219,13 @@ export function OrderCartSection({
                         <span className="order-cart-qty-um">
                           {item.ndh || item.nhItems
                             ? t.unitCase
-                            : dualBoxCase || item.um === "BX"
-                              ? t.unitBox
-                              : item.um === "EA"
-                                ? t.unitEach
-                                : t.unitCase}
+                            : dualBoxCase
+                              ? dualInnerLabel
+                              : item.um === "BX"
+                                ? t.unitBox
+                                : item.um === "EA"
+                                  ? t.unitEach
+                                  : t.unitCase}
                         </span>
                         <button type="button" onClick={() => onAdjustQty(item.sku, 1, item.nhItems, item.ndh, item.expiryDate)} className="order-cart-qty-btn" aria-label="+">
                           +
@@ -234,10 +240,10 @@ export function OrderCartSection({
                             + {t.unitCase}
                           </button>
                           <button type="button" className="order-cart-qty-dual-btn" onClick={() => onAdjustQty(item.sku, -1, item.nhItems, item.ndh, item.expiryDate)}>
-                            − {t.unitBox}
+                            − {dualInnerLabel}
                           </button>
                           <button type="button" className="order-cart-qty-dual-btn" onClick={() => onAdjustQty(item.sku, 1, item.nhItems, item.ndh, item.expiryDate)}>
-                            + {t.unitBox}
+                            + {dualInnerLabel}
                           </button>
                         </div>
                       ) : null}

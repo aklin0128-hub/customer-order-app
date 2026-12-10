@@ -920,7 +920,7 @@ export default function AdminProductsPage() {
                 </select>
               </div>
               <div>
-                <label className="admin-field-label">Boxes per case</label>
+                <label className="admin-field-label">Units per case (box or each)</label>
                 <input
                   value={boxesPerCase}
                   onChange={(e) => updateText(setBoxesPerCase, e.target.value)}

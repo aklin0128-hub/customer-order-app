@@ -200,8 +200,10 @@ export function CatalogQtyCard({
       ? formatNewItemComingDate(item.newItemComingDate, lang)
       : null;
   const dualSteppers = Boolean(showCaseBoxSteppers && boxesPerCase >= 2);
+  const dualInnerUnit: SellUnit = sellUnit === "EA" ? "EA" : "BX";
+  const dualInnerLabel = dualInnerUnit === "EA" ? unitEachLabel : unitBoxLabel;
   const unitText = dualSteppers
-    ? unitBoxLabel
+    ? dualInnerLabel
     : sellUnit === "BX"
       ? unitBoxLabel
       : sellUnit === "EA"
@@ -518,7 +520,7 @@ export function CatalogQtyCard({
           {inCartLabel}: {qty}
           {` ${unitText}`}
           {dualSteppers && qtyNum >= boxesPerCase
-            ? ` · ${Math.floor(qtyNum / boxesPerCase)} ${unitCaseLabel} + ${qtyNum % boxesPerCase} ${unitBoxLabel}`
+            ? ` · ${Math.floor(qtyNum / boxesPerCase)} ${unitCaseLabel} + ${qtyNum % boxesPerCase} ${dualInnerLabel}`
             : ""}
         </div>
       ) : null}
@@ -603,7 +605,7 @@ export function CatalogQtyCard({
                 className="catalog-qty-step-input"
                 value={qty}
                 onChange={(e) => {
-                  onSellUnitChange?.(item.sku, "BX");
+                  onSellUnitChange?.(item.sku, dualInnerUnit);
                   onUpdateQty(item.sku, e.target.value);
                 }}
                 placeholder="0"
@@ -612,10 +614,10 @@ export function CatalogQtyCard({
                 disabled={disabled || orderingBlocked}
                 style={{ ...catalogStepInputStyle, opacity: disabled || orderingBlocked ? 0.5 : 1 }}
               />
-              <span className="catalog-qty-card-unit-beside">{unitBoxLabel}</span>
+              <span className="catalog-qty-card-unit-beside">{dualInnerLabel}</span>
             </div>
             <div className="catalog-qty-dual-hint">
-              1 {unitCaseLabel} = {boxesPerCase} {unitBoxLabel}
+              1 {unitCaseLabel} = {boxesPerCase} {dualInnerLabel}
             </div>
             <div className="catalog-qty-dual">
               <button
@@ -623,7 +625,7 @@ export function CatalogQtyCard({
                 className="catalog-qty-dual-btn"
                 disabled={disabled || orderingBlocked}
                 onClick={() => {
-                  onSellUnitChange?.(item.sku, "BX");
+                  onSellUnitChange?.(item.sku, dualInnerUnit);
                   onAdjust(item.sku, -boxesPerCase);
                 }}
               >
@@ -634,7 +636,7 @@ export function CatalogQtyCard({
                 className="catalog-qty-dual-btn"
                 disabled={disabled || orderingBlocked}
                 onClick={() => {
-                  onSellUnitChange?.(item.sku, "BX");
+                  onSellUnitChange?.(item.sku, dualInnerUnit);
                   onAdjust(item.sku, boxesPerCase);
                 }}
               >
@@ -645,22 +647,22 @@ export function CatalogQtyCard({
                 className="catalog-qty-dual-btn"
                 disabled={disabled || orderingBlocked}
                 onClick={() => {
-                  onSellUnitChange?.(item.sku, "BX");
+                  onSellUnitChange?.(item.sku, dualInnerUnit);
                   onAdjust(item.sku, -1);
                 }}
               >
-                − {unitBoxLabel}
+                − {dualInnerLabel}
               </button>
               <button
                 type="button"
                 className="catalog-qty-dual-btn"
                 disabled={disabled || orderingBlocked}
                 onClick={() => {
-                  onSellUnitChange?.(item.sku, "BX");
+                  onSellUnitChange?.(item.sku, dualInnerUnit);
                   onAdjust(item.sku, 1);
                 }}
               >
-                + {unitBoxLabel}
+                + {dualInnerLabel}
               </button>
             </div>
           </>

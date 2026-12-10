@@ -15,7 +15,7 @@ export type CatalogItem = {
   um?: string;
   /** Admin override: cs, bx, or both. Empty follows catalog UM. */
   orderUnits?: string;
-  /** Boxes in one case. Empty uses the first number in Size (6X10X… → 6). */
+  /** Inner units (box or each) in one case. Empty uses Size (6X10X… → 6, 36 PC → 36). */
   boxesPerCase?: number;
   limitedQty?: string;
   palletSize?: string;

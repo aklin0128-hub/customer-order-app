@@ -59,15 +59,14 @@ export function resolveSellUnit(
   return defaultSellUnit(item);
 }
 
-/** Boxes in one case. Admin override wins; otherwise first number in size like 6X10X7.8 OZ. */
+/** Inner units (box or each) in one case. Admin override wins; else Size like 6X10X… or 36 PC. */
 export function parseBoxesPerCase(size?: string, override?: string | number): number {
   const fromOverride = Number(String(override ?? "").trim());
   if (Number.isInteger(fromOverride) && fromOverride >= 2 && fromOverride <= 200) return fromOverride;
-  const match = String(size || "")
-    .trim()
-    .match(/^(\d+)\s*[xX×/]/);
-  if (!match) return 0;
-  const n = Number(match[1]);
+  const text = String(size || "").trim();
+  const pack = text.match(/^(\d+)\s*[xX×/]/) || text.match(/^(\d+)\s*(?:PC|PCS)\b/i);
+  if (!pack) return 0;
+  const n = Number(pack[1]);
   if (Number.isInteger(n) && n >= 2 && n <= 200) return n;
   return 0;
 }

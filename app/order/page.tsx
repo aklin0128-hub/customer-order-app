@@ -2656,9 +2656,10 @@ export default function OrderPage() {
       const item = getCatalogItemBySku(clean);
       const mode = resolveOrderUnitsMode(item);
       const pack = parseBoxesPerCase(item?.size, item?.boxesPerCase);
-      const dual = pack >= 2 && (mode === "both" || mode === "bx");
+      const dualInner = mode === "ea" ? "EA" : "BX";
+      const dual = pack >= 2 && (mode === "both" || mode === "bx" || mode === "ea");
       return {
-        sellUnit: dual ? "BX" : resolveSellUnit(item, catalogUnitMap[clean]),
+        sellUnit: dual ? dualInner : resolveSellUnit(item, catalogUnitMap[clean]),
         allowUnitChoice: mode === "both" && !dual,
         onSellUnitChange: setSellUnitForSku,
         unitCaseLabel: t.unitCase,
@@ -2666,9 +2667,9 @@ export default function OrderPage() {
         unitEachLabel: t.unitEach,
         boxesPerCase: dual ? pack : 0,
         showCaseBoxSteppers: dual,
-        canEditBoxesPerCase: showAdminEditLinks && (mode === "both" || mode === "bx"),
+        canEditBoxesPerCase: showAdminEditLinks && (mode === "both" || mode === "bx" || mode === "ea"),
         onBoxesPerCaseChange: showAdminEditLinks ? handleAdminBoxesPerCaseChange : undefined,
-        boxesPerCaseLabel: t.boxesPerCase,
+        boxesPerCaseLabel: mode === "ea" ? t.eachPerCase : t.boxesPerCase,
       };
     },
     [
@@ -2678,6 +2679,7 @@ export default function OrderPage() {
       setSellUnitForSku,
       showAdminEditLinks,
       t.boxesPerCase,
+      t.eachPerCase,
       t.unitBox,
       t.unitCase,
       t.unitEach,
