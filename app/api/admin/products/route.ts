@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { loadRedisProducts, productRedisKey, saveRedisProduct } from "@/lib/productRedisStore";
-import { parseCategoriesFromBody, expandCategoryTags } from "@/lib/productCategories";
+import {
+  parseCategoriesFromBody,
+  expandCategoryTags,
+  applyProductCategoryPatch,
+  resolveCategoryPatchInput,
+} from "@/lib/productCategories";
 import {
   mainCategoryToNewItemStorageLabel,
   parseNewItemStorageLabel,
@@ -9,6 +14,7 @@ import {
 import { mapLegacyCategoryToMain } from "@/lib/catalogMainCategories";
 import { parseNewPublishedDate, parseNewItemComingDate } from "@/lib/catalogNewItems";
 import { normalizeNewItemListPrice } from "@/lib/newItemListPrice";
+import { parseBoxesPerCase, parseOrderUnitsMode } from "@/lib/orderUnit";
 import { bustServerDataCache, SERVER_CACHE } from "@/lib/serverDataCache";
 import { redis } from "@/lib/redis";
 import catalogData from "@/data/catalog_sku_master_extracted.json";
@@ -23,6 +29,8 @@ type Product = {
   brand?: string;
   status?: string;
   size?: string;
+  orderUnits?: string;
+  boxesPerCase?: number;
   barcode?: string;
   upc?: string;
   limitedQty?: string;
@@ -113,6 +121,11 @@ export async function POST(req: Request) {
     const brand = String(body?.brand || "").trim();
     const status = String(body?.status || "").trim().toUpperCase();
     const size = String(body?.size || "").trim();
+    const orderUnits = parseOrderUnitsMode(body?.orderUnits) || undefined;
+    const boxesPerCase =
+      body?.boxesPerCase === undefined || body?.boxesPerCase === ""
+        ? undefined
+        : parseBoxesPerCase("", body.boxesPerCase) || undefined;
     const barcode = String(body?.barcode || "").trim();
     const upc = String(body?.upc || "").trim();
     const limitedQty = String(body?.limitedQty || "").trim();
@@ -197,6 +210,8 @@ export async function POST(req: Request) {
       brand,
       status,
       size,
+      orderUnits,
+      boxesPerCase,
       barcode,
       upc,
       limitedQty,
@@ -232,6 +247,93 @@ export async function POST(req: Request) {
   } catch (error: any) {
     return NextResponse.json(
       { error: error?.message || "Failed to save product." },
+      { status: 500 }
+    );
+  }
+}
+
+/** Category-only update. Merges onto the existing Redis/catalog product so other fields stay intact. */
+export async function PATCH(req: Request) {
+  if (!checkAdmin(req)) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const sku = String(body?.sku || "").trim().toUpperCase();
+
+    if (!sku) {
+      return NextResponse.json({ error: "Missing SKU." }, { status: 400 });
+    }
+
+    const hasCategory = Boolean(body && Object.prototype.hasOwnProperty.call(body, "category"));
+    const hasBoxesPerCase = Boolean(body && Object.prototype.hasOwnProperty.call(body, "boxesPerCase"));
+    if (!hasCategory && !hasBoxesPerCase) {
+      return NextResponse.json({ error: "Missing category." }, { status: 400 });
+    }
+
+    if (hasCategory) {
+      const categories = resolveCategoryPatchInput(body.category);
+      if (categories === null) {
+        return NextResponse.json(
+          { error: "Invalid category. Use DRY, FROZEN, FRESH, HOUSEWARE, or empty for AUTO." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const boxesPerCase = hasBoxesPerCase
+      ? body.boxesPerCase === "" || body.boxesPerCase == null
+        ? undefined
+        : parseBoxesPerCase("", body.boxesPerCase) || undefined
+      : undefined;
+    if (hasBoxesPerCase && body.boxesPerCase !== "" && body.boxesPerCase != null && !boxesPerCase) {
+      return NextResponse.json({ error: "Boxes per case must be 2–200." }, { status: 400 });
+    }
+
+    const catalogProduct = (catalogData as Product[]).find(
+      (item) => String(item.sku || "").toUpperCase() === sku
+    );
+    const redisProduct = await redis.get<Product>(productRedisKey(sku));
+    if (!catalogProduct && !redisProduct) {
+      return NextResponse.json({ error: "Product not found." }, { status: 404 });
+    }
+
+    const existing: Product = {
+      ...(catalogProduct ?? { sku }),
+      ...(redisProduct ?? {}),
+      sku,
+    };
+
+    const withCategory = hasCategory ? applyProductCategoryPatch(existing, body.category) : existing;
+    const newItemStorageLabel =
+      resolveNewItemStorageLabel({
+        category: withCategory.category,
+        categories: withCategory.categories,
+        newItemStorageLabel: existing.newItemStorageLabel,
+      }) ?? parseNewItemStorageLabel(existing.newItemStorageLabel);
+
+    const product: Product = {
+      ...withCategory,
+      sku,
+      ...(hasBoxesPerCase ? { boxesPerCase } : {}),
+      newItemStorageLabel,
+      source: "Redis",
+      updatedAt: new Date().toISOString(),
+    };
+
+    await saveRedisProduct(product);
+
+    bustServerDataCache(SERVER_CACHE.catalog);
+    bustServerDataCache(SERVER_CACHE.showcase);
+
+    return NextResponse.json({
+      success: true,
+      product,
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { error: error?.message || "Failed to update category." },
       { status: 500 }
     );
   }

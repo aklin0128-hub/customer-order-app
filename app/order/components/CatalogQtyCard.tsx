@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatCatalogAddedDateForItem, formatNewItemComingDate, formatNewItemPublishedDate } from "@/lib/catalogNewItems";
 import { formatNewItemListPriceDisplay } from "@/lib/newItemListPrice";
@@ -10,8 +11,11 @@ import {
   isComingSoonNewItem,
 } from "@/lib/comingSoonBadge";
 import { isProductOrderingBlocked, isProductOutOfStockStamp } from "@/lib/productAvailability";
+import { inventoryCueKindForItem, inventoryCueLabel } from "@/lib/inventoryCue";
 import { resolveNewItemStorageLabel } from "@/lib/newItemStorageLabel";
-import { getDisplayStatus, getStatusBadgeStyle, isJustAddedItem, isOrderableItem } from "../catalogUtils";
+import { CATEGORY_OPTIONS } from "@/lib/catalogMainCategories";
+import { readProductCategories } from "@/lib/productCategories";
+import { isJustAddedItem } from "../catalogUtils";
 import type { CatalogItem, Lang } from "../types";
 import {
   catalogCardStyle,
@@ -29,7 +33,24 @@ import {
   promoTagStyle,
   justAddedTagStyle,
 } from "../orderStyles";
+import { resolveCatalogUpc } from "@/lib/catalogUpc";
+import { getCatalogItemBySku } from "../catalogUtils";
+import { cycleSellUnit, type SellUnit } from "@/lib/orderUnit";
 import { ProductImage } from "./ProductImage";
+import { UpcBarcode } from "./UpcBarcode";
+
+function InvoicePriceLine({ text }: { text: string }) {
+  const idx = text.indexOf(": ");
+  if (idx > 0) {
+    return (
+      <>
+        <span className="catalog-qty-card-invoice-price-label">{text.slice(0, idx)}</span>
+        <span className="catalog-qty-card-invoice-price-value">{text.slice(idx + 2)}</span>
+      </>
+    );
+  }
+  return <span className="catalog-qty-card-invoice-price-value">{text}</span>;
+}
 
 export function CatalogQtyCard({
   item,
@@ -37,6 +58,7 @@ export function CatalogQtyCard({
   promoNote,
   promoPrice,
   invoicePrice,
+  reserveInvoicePrice,
   promoDetails,
   promoDealLabel,
   promoDealDetail,
@@ -51,9 +73,17 @@ export function CatalogQtyCard({
   onRoundUpBogo,
   highlight,
   disabled,
-  unavailableNote,
   showAdminEdit,
   editLabel = "Edit",
+  onAdminCategoryChange,
+  adminCategoryLabel,
+  adminCategoryAutoLabel = "AUTO",
+  favorite,
+  favoriteLabel,
+  onToggleFavorite,
+  lastOrderedLabel,
+  onOpenHistory,
+  showUpc,
   palletLabel,
   justAddedLabel,
   /** Show catalog import date (New items tab). */
@@ -71,6 +101,20 @@ export function CatalogQtyCard({
   /** New-items tab: blue Costco-style New badge below image. */
   showNewProductBadge,
   listPriceLabel,
+  hideInventoryStatus,
+  hideQtyControls,
+  sellUnit,
+  allowUnitChoice,
+  onSellUnitChange,
+  unitCaseLabel = "Case",
+  unitBoxLabel = "Box",
+  unitEachLabel = "Each",
+  unitBagLabel = "BG",
+  boxesPerCase = 0,
+  showCaseBoxSteppers = false,
+  canEditBoxesPerCase = false,
+  onBoxesPerCaseChange,
+  boxesPerCaseLabel = "Boxes/case",
 }: {
   item: CatalogItem;
   qty: string;
@@ -78,6 +122,8 @@ export function CatalogQtyCard({
   promoPrice?: string;
   /** Per-customer latest invoice unit price (when admin enables invoice pricing). */
   invoicePrice?: string;
+  /** Reserve a price row so cards stay even when some SKUs lack a last price. */
+  reserveInvoicePrice?: boolean;
   promoDetails?: string;
   promoDealLabel?: string;
   promoDealDetail?: string;
@@ -95,6 +141,18 @@ export function CatalogQtyCard({
   unavailableNote?: string;
   showAdminEdit?: boolean;
   editLabel?: string;
+  /** Admin: save category from the order card without opening Products. */
+  onAdminCategoryChange?: (sku: string, category: string) => void | Promise<void>;
+  adminCategoryLabel?: string;
+  adminCategoryAutoLabel?: string;
+  favorite?: boolean;
+  favoriteLabel?: string;
+  onToggleFavorite?: (sku: string) => void;
+  /** e.g. "History" — tappable history entry point. */
+  lastOrderedLabel?: string;
+  onOpenHistory?: (sku: string) => void;
+  /** When true, render UPC/barcode under product info if available. */
+  showUpc?: boolean;
   /** e.g. "Pallet size" / "板数" — shown as `{label}: {value}` */
   palletLabel?: string;
   /** e.g. "JUST ADDED" — shown when admin sets justAdded on the SKU */
@@ -110,7 +168,29 @@ export function CatalogQtyCard({
   showNewItemListPrice?: boolean;
   showNewProductBadge?: boolean;
   listPriceLabel?: string;
+  /** Near Date Sale: hide catalog inventory cues, status badges, and OOS stamps. */
+  hideInventoryStatus?: boolean;
+  /** Public browse pages: same card, no +/− qty controls. */
+  hideQtyControls?: boolean;
+  sellUnit?: string;
+  allowUnitChoice?: boolean;
+  onSellUnitChange?: (sku: string, unit: "CS" | "BX" | "EA" | "BG") => void;
+  unitCaseLabel?: string;
+  unitBoxLabel?: string;
+  unitEachLabel?: string;
+  unitBagLabel?: string;
+  boxesPerCase?: number;
+  showCaseBoxSteppers?: boolean;
+  canEditBoxesPerCase?: boolean;
+  onBoxesPerCaseChange?: (sku: string, boxesPerCase: string) => void | Promise<void>;
+  boxesPerCaseLabel?: string;
 }) {
+  const [draftCategory, setDraftCategory] = useState<string | null>(null);
+  const [categorySaving, setCategorySaving] = useState(false);
+  const [draftBoxesPerCase, setDraftBoxesPerCase] = useState(
+    boxesPerCase >= 2 ? String(boxesPerCase) : ""
+  );
+  const [boxesPerCaseSaving, setBoxesPerCaseSaving] = useState(false);
   const addedDateText =
     showAddedDate && addedDateLabel ? formatCatalogAddedDateForItem(item, lang) : null;
   const publishedDateText =
@@ -121,6 +201,18 @@ export function CatalogQtyCard({
     showComingDate && comingDateLabel && item.newItemComingDate
       ? formatNewItemComingDate(item.newItemComingDate, lang)
       : null;
+  const dualSteppers = Boolean(showCaseBoxSteppers && boxesPerCase >= 2);
+  const dualInnerUnit: SellUnit = sellUnit === "EA" ? "EA" : "BX";
+  const dualInnerLabel = dualInnerUnit === "EA" ? unitEachLabel : unitBoxLabel;
+  const unitText = dualSteppers
+    ? dualInnerLabel
+    : sellUnit === "BX"
+      ? unitBoxLabel
+      : sellUnit === "EA"
+        ? unitEachLabel
+        : sellUnit === "BG"
+          ? unitBagLabel
+          : unitCaseLabel;
   const hasQty = Number(qty) > 0;
   const qtyNum = Number(qty) || 0;
   const showBogoRoundUp =
@@ -139,14 +231,55 @@ export function CatalogQtyCard({
       ? formatNewItemListPriceDisplay(item.newItemListPrice)
       : "";
   const alignedPriceLayout = Boolean(showNewItemListPrice);
-  const comingSoon = alignedPriceLayout && isComingSoonNewItem(item);
-  const outOfStock = isProductOutOfStockStamp(item);
+  const comingSoon = isComingSoonNewItem(item);
+  const outOfStock = hideInventoryStatus ? false : isProductOutOfStockStamp(item);
   const stamped = comingSoon || outOfStock;
+  const inventoryCue = hideInventoryStatus ? null : inventoryCueKindForItem(item);
   const orderingBlocked = isProductOrderingBlocked(item);
   const showNewItemExtras = Boolean(showNewProductBadge || showNewItemListPrice);
   const storageLabel = showNewItemExtras ? resolveNewItemStorageLabel(item) : undefined;
   const showJustAdded = Boolean(justAddedLabel && !showNewProductBadge && (uniformNewPill || isJustAddedItem(item)));
   const showPinnedJustAdded = Boolean(justAddedLabel && showNewProductBadge && isJustAddedItem(item));
+  const upcDigits = showUpc
+    ? resolveCatalogUpc(item) || resolveCatalogUpc(getCatalogItemBySku(item.sku || ""))
+    : "";
+  const explicitCategory = readProductCategories(item)[0] || "";
+  const categorySelectValue = draftCategory ?? explicitCategory;
+  const showAdminCategory = Boolean(showAdminEdit && onAdminCategoryChange);
+  const showAdminBoxesPerCase = Boolean(showAdminEdit && canEditBoxesPerCase && onBoxesPerCaseChange);
+
+  useEffect(() => {
+    setDraftBoxesPerCase(boxesPerCase >= 2 ? String(boxesPerCase) : "");
+  }, [boxesPerCase, item.sku]);
+
+  const saveAdminCategory = async (next: string) => {
+    if (!onAdminCategoryChange || next === explicitCategory) return;
+    setDraftCategory(next);
+    setCategorySaving(true);
+    try {
+      await onAdminCategoryChange(item.sku, next);
+    } catch {
+      setDraftCategory(null);
+    } finally {
+      setCategorySaving(false);
+      setDraftCategory(null);
+    }
+  };
+
+  const saveAdminBoxesPerCase = async () => {
+    if (!onBoxesPerCaseChange) return;
+    const next = draftBoxesPerCase.trim();
+    const current = boxesPerCase >= 2 ? String(boxesPerCase) : "";
+    if (next === current) return;
+    setBoxesPerCaseSaving(true);
+    try {
+      await onBoxesPerCaseChange(item.sku, next);
+    } catch {
+      setDraftBoxesPerCase(current);
+    } finally {
+      setBoxesPerCaseSaving(false);
+    }
+  };
 
   const badgeRow =
     promoNote || showPinnedJustAdded || showJustAdded || storageLabel || highlight || promoRemaining ? (
@@ -189,7 +322,99 @@ export function CatalogQtyCard({
 
   const productInfo = (
     <div className="catalog-qty-card-meta">
-      <div className="catalog-qty-card-sku">{item.sku}</div>
+      <div className="catalog-qty-card-sku-row">
+        <div className="catalog-qty-card-sku">{item.sku}</div>
+        <div className="catalog-qty-card-sku-actions">
+          {onToggleFavorite ? (
+            <button
+              type="button"
+              className={`catalog-qty-card-favorite${favorite ? " is-on" : ""}`}
+              aria-label={favoriteLabel || (favorite ? "Remove favorite" : "Add favorite")}
+              aria-pressed={Boolean(favorite)}
+              title={favoriteLabel || (favorite ? "Remove favorite" : "Add favorite")}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleFavorite(item.sku);
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <svg
+                className="catalog-qty-card-favorite-icon"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                aria-hidden="true"
+                focusable="false"
+              >
+                {favorite ? (
+                  <path
+                    fill="currentColor"
+                    d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"
+                  />
+                ) : (
+                  <path
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                    d="m12 3.2 2.35 5.4 5.85.55-4.4 3.85 1.3 5.7L12 15.9l-5.1 3.8 1.3-5.7-4.4-3.85 5.85-.55L12 3.2z"
+                  />
+                )}
+              </svg>
+            </button>
+          ) : null}
+          {showAdminEdit ? (
+            <Link
+              href={`/admin/products?sku=${encodeURIComponent(item.sku)}`}
+              className="catalog-qty-card-edit"
+              prefetch={false}
+              aria-label={editLabel}
+              title={editLabel}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <svg
+                className="catalog-qty-card-edit-icon"
+                viewBox="0 0 24 24"
+                width="15"
+                height="15"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  fill="currentColor"
+                  d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm2.92 2.33H5v-.92l9.06-9.06.92.92L5.92 19.58zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"
+                />
+              </svg>
+            </Link>
+          ) : null}
+        </div>
+      </div>
+      {showAdminCategory ? (
+        <label
+          className="catalog-qty-card-admin-cat"
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <span className="catalog-qty-card-admin-cat-label">{adminCategoryLabel || "Cat"}</span>
+          <select
+            className="catalog-qty-card-admin-cat-select"
+            value={categorySelectValue}
+            disabled={categorySaving}
+            aria-label={adminCategoryLabel || "Category"}
+            onChange={(e) => {
+              void saveAdminCategory(e.target.value);
+            }}
+          >
+            <option value="">{adminCategoryAutoLabel}</option>
+            {CATEGORY_OPTIONS.filter((c) => c !== "ALL").map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <div className="catalog-qty-card-brand">{item.brand || "-"}</div>
       <div className="catalog-qty-card-name" style={catalogNameStyle}>
         {item.name || "-"}
@@ -199,6 +424,61 @@ export function CatalogQtyCard({
         <div className="catalog-qty-card-pallet">
           {palletLabel}: {item.palletSize}
         </div>
+      ) : null}
+      {hideInventoryStatus && !(lastOrderedLabel && onOpenHistory) ? null : (
+        <div className="catalog-qty-card-status-stack">
+          {hideInventoryStatus ? null : (
+            <div className="catalog-qty-card-cue-slot">
+              {inventoryCue ? (
+                <div className={`catalog-inventory-cue catalog-inventory-cue--${inventoryCue === "maybe_oos" ? "oos" : "low"}`}>
+                  {inventoryCueLabel(inventoryCue, lang)}
+                </div>
+              ) : (
+                <span className="catalog-qty-card-cue-placeholder" aria-hidden="true" />
+              )}
+            </div>
+          )}
+          <div className="catalog-qty-card-history-slot">
+            {lastOrderedLabel && onOpenHistory ? (
+              <button
+                type="button"
+                className="catalog-qty-card-last-ordered"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenHistory(item.sku);
+                }}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <span className="catalog-qty-card-last-ordered-text">{lastOrderedLabel}</span>
+                <span className="catalog-qty-card-last-ordered-chevron" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            ) : (
+              <span className="catalog-qty-card-history-placeholder" aria-hidden="true" />
+            )}
+          </div>
+        </div>
+      )}
+      {reserveInvoicePrice || invoicePrice ? (
+        <div className="catalog-qty-card-commerce">
+          <div className="catalog-qty-card-price-row">
+            {invoicePrice ? (
+              <div className="catalog-qty-card-invoice-price">
+                <InvoicePriceLine text={invoicePrice} />
+              </div>
+            ) : (
+              <span className="catalog-qty-card-invoice-price-placeholder" aria-hidden="true" />
+            )}
+          </div>
+        </div>
+      ) : null}
+      {showUpc ? (
+        upcDigits ? (
+          <UpcBarcode value={upcDigits} />
+        ) : (
+          <div className="catalog-qty-card-upc-wrap catalog-qty-card-upc-wrap--empty" aria-hidden="true" />
+        )
       ) : null}
       {comingDateText ? (
         <div className="catalog-coming-date">
@@ -213,34 +493,6 @@ export function CatalogQtyCard({
       {addedDateText ? (
         <div className="catalog-added-date">
           {addedDateLabel}: {addedDateText}
-        </div>
-      ) : null}
-      {!isOrderableItem(item) && getDisplayStatus(item.status) ? (
-        <span
-          style={{
-            display: "inline-block",
-            marginTop: 4,
-            padding: "2px 7px",
-            borderRadius: 999,
-            fontSize: 10,
-            fontWeight: 700,
-            ...getStatusBadgeStyle(item.status),
-          }}
-        >
-          {getDisplayStatus(item.status)}
-        </span>
-      ) : null}
-      {unavailableNote ? (
-        <div
-          style={{
-            marginTop: 4,
-            fontSize: 11,
-            fontWeight: 800,
-            color: "#b91c1c",
-            lineHeight: 1.35,
-          }}
-        >
-          {unavailableNote}
         </div>
       ) : null}
     </div>
@@ -265,13 +517,17 @@ export function CatalogQtyCard({
         </div>
       ) : null}
       {promoPrice ? <div style={promoPriceStyle}>{promoPrice}</div> : null}
-      {!promoPrice && invoicePrice ? <div style={promoPriceStyle}>{invoicePrice}</div> : null}
-      {promoPrice && invoicePrice ? (
-        <div style={{ ...promoPriceStyle, color: "#1d4ed8", marginTop: promoPrice ? 2 : 0 }}>{invoicePrice}</div>
-      ) : null}
       {promoDetails ? <div className="catalog-qty-card-promo-details">{promoDetails}</div> : null}
       {policyNote ? <div style={clearancePolicyStyle}>{policyNote}</div> : null}
-      {hasQty ? <div style={inCartTagStyle}>{inCartLabel}: {qty}</div> : null}
+      {hasQty ? (
+        <div style={inCartTagStyle}>
+          {inCartLabel}: {qty}
+          {` ${unitText}`}
+          {dualSteppers && qtyNum >= boxesPerCase
+            ? ` · ${Math.floor(qtyNum / boxesPerCase)} ${unitCaseLabel} + ${qtyNum % boxesPerCase} ${dualInnerLabel}`
+            : ""}
+        </div>
+      ) : null}
     </>
   );
 
@@ -285,17 +541,6 @@ export function CatalogQtyCard({
         opacity: disabled ? 0.68 : 1,
       }}
     >
-      {showAdminEdit ? (
-        <Link
-          href={`/admin/products?sku=${encodeURIComponent(item.sku)}`}
-          className="catalog-qty-card-edit"
-          onClick={(e) => e.stopPropagation()}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          {editLabel}
-        </Link>
-      ) : null}
-
       {alignedPriceLayout && badgeRow ? (
         <div className="catalog-qty-card-badge-slot">{badgeRow}</div>
       ) : badgeRow ? (
@@ -304,7 +549,7 @@ export function CatalogQtyCard({
 
       <div
         className={`catalog-card-image-wrap${alignedPriceLayout ? " catalog-card-image-wrap--fixed" : ""}${stamped ? " catalog-card-image-wrap--stamped" : ""}${comingSoon && outOfStock ? " catalog-card-image-wrap--dual-stamped" : ""}`}
-        style={{ paddingTop: alignedPriceLayout ? 0 : badgeRow ? 2 : 0 }}
+        style={{ paddingTop: alignedPriceLayout ? 4 : badgeRow ? 2 : 0 }}
       >
         <ProductImage sku={item.sku} alt={item.name || item.sku} size={96} imageUrl={item.imageUrl} />
         {comingSoon ? <ComingSoonStamp lang={lang} /> : null}
@@ -335,23 +580,145 @@ export function CatalogQtyCard({
         </>
       )}
 
+      {hideQtyControls ? null : (
       <div className="catalog-qty-card-stepper">
+        {showAdminBoxesPerCase ? (
+          <label className="catalog-qty-card-admin-pack">
+            <span className="catalog-qty-card-admin-pack-label">{boxesPerCaseLabel}</span>
+            <input
+              className="catalog-qty-card-admin-pack-input"
+              value={draftBoxesPerCase}
+              inputMode="numeric"
+              placeholder="5 / 10 / 50"
+              disabled={boxesPerCaseSaving || disabled}
+              onChange={(e) => setDraftBoxesPerCase(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+              onBlur={() => void saveAdminBoxesPerCase()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+            />
+          </label>
+        ) : null}
+        {dualSteppers ? (
+          <>
+            <div className="catalog-qty-dual-head">
+              <input
+                className="catalog-qty-step-input"
+                value={qty}
+                onChange={(e) => {
+                  onSellUnitChange?.(item.sku, dualInnerUnit);
+                  onUpdateQty(item.sku, e.target.value);
+                }}
+                placeholder="0"
+                size={3}
+                inputMode="numeric"
+                disabled={disabled || orderingBlocked}
+                style={{ ...catalogStepInputStyle, opacity: disabled || orderingBlocked ? 0.5 : 1 }}
+              />
+              <span className="catalog-qty-card-unit-beside">{dualInnerLabel}</span>
+            </div>
+            <div className="catalog-qty-dual-hint">
+              1 {unitCaseLabel} = {boxesPerCase} {dualInnerLabel}
+            </div>
+            <div className="catalog-qty-dual">
+              <button
+                type="button"
+                className="catalog-qty-dual-btn"
+                disabled={disabled || orderingBlocked}
+                onClick={() => {
+                  onSellUnitChange?.(item.sku, dualInnerUnit);
+                  onAdjust(item.sku, -boxesPerCase);
+                }}
+              >
+                − {unitCaseLabel}
+              </button>
+              <button
+                type="button"
+                className="catalog-qty-dual-btn"
+                disabled={disabled || orderingBlocked}
+                onClick={() => {
+                  onSellUnitChange?.(item.sku, dualInnerUnit);
+                  onAdjust(item.sku, boxesPerCase);
+                }}
+              >
+                + {unitCaseLabel}
+              </button>
+              <button
+                type="button"
+                className="catalog-qty-dual-btn"
+                disabled={disabled || orderingBlocked}
+                onClick={() => {
+                  onSellUnitChange?.(item.sku, dualInnerUnit);
+                  onAdjust(item.sku, -1);
+                }}
+              >
+                − {dualInnerLabel}
+              </button>
+              <button
+                type="button"
+                className="catalog-qty-dual-btn"
+                disabled={disabled || orderingBlocked}
+                onClick={() => {
+                  onSellUnitChange?.(item.sku, dualInnerUnit);
+                  onAdjust(item.sku, 1);
+                }}
+              >
+                + {dualInnerLabel}
+              </button>
+            </div>
+          </>
+        ) : (
         <div style={catalogStepperStyle}>
-          <button type="button" onClick={() => onAdjust(item.sku, -1)} disabled={disabled || orderingBlocked} style={catalogStepBtnStyle}>
+          <button
+            type="button"
+            className="catalog-qty-step-btn"
+            onClick={() => onAdjust(item.sku, -1)}
+            disabled={disabled || orderingBlocked}
+            style={catalogStepBtnStyle}
+          >
             −
           </button>
-          <input
-            value={qty}
-            onChange={(e) => onUpdateQty(item.sku, e.target.value)}
-            placeholder="0"
-            inputMode="numeric"
+          <div className="catalog-qty-card-qty-mid">
+            <input
+              className="catalog-qty-step-input"
+              value={qty}
+              onChange={(e) => onUpdateQty(item.sku, e.target.value)}
+              placeholder="0"
+              size={3}
+              inputMode="numeric"
+              disabled={disabled || orderingBlocked}
+              style={{ ...catalogStepInputStyle, opacity: disabled || orderingBlocked ? 0.5 : 1 }}
+            />
+            {allowUnitChoice && onSellUnitChange ? (
+              <button
+                type="button"
+                className="catalog-qty-card-unit-beside"
+                onClick={() =>
+                  onSellUnitChange(item.sku, cycleSellUnit((sellUnit as SellUnit) || "CS", item))
+                }
+                disabled={disabled || orderingBlocked}
+                aria-label={unitText}
+              >
+                {unitText}
+              </button>
+            ) : (
+              <span className="catalog-qty-card-unit-beside">{unitText}</span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="catalog-qty-step-btn"
+            onClick={() => onAdjust(item.sku, 1)}
             disabled={disabled || orderingBlocked}
-            style={{ ...catalogStepInputStyle, opacity: disabled || orderingBlocked ? 0.5 : 1 }}
-          />
-          <button type="button" onClick={() => onAdjust(item.sku, 1)} disabled={disabled || orderingBlocked} style={catalogStepBtnStyle}>
+            style={catalogStepBtnStyle}
+          >
             +
           </button>
         </div>
+        )}
         {showBogoRoundUp ? (
           <button
             type="button"
@@ -374,6 +741,7 @@ export function CatalogQtyCard({
           </button>
         ) : null}
       </div>
+      )}
     </div>
   );
 }
