@@ -155,8 +155,9 @@ export function OrderCartSection({
                   !item.ndh &&
                   !item.nhItems &&
                   pack >= 2 &&
-                  (unitMode === "both" || unitMode === "bx" || unitMode === "ea");
-                const dualInnerLabel = unitMode === "ea" ? t.unitEach : t.unitBox;
+                  (unitMode === "both" || unitMode === "bx" || unitMode === "ea" || unitMode === "bg");
+                const dualInnerLabel =
+                  unitMode === "ea" ? t.unitEach : unitMode === "bg" ? t.unitBag : t.unitBox;
                 const lineKey = cartLinePoolKey(item);
                 const lineUnavailable =
                   unavailableKey.has(lineKey) ||
@@ -225,7 +226,9 @@ export function OrderCartSection({
                                 ? t.unitBox
                                 : item.um === "EA"
                                   ? t.unitEach
-                                  : t.unitCase}
+                                  : item.um === "BG"
+                                    ? t.unitBag
+                                    : t.unitCase}
                         </span>
                         <button type="button" onClick={() => onAdjustQty(item.sku, 1, item.nhItems, item.ndh, item.expiryDate)} className="order-cart-qty-btn" aria-label="+">
                           +

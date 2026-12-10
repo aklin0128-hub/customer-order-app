@@ -109,6 +109,7 @@ export function CatalogQtyCard({
   unitCaseLabel = "Case",
   unitBoxLabel = "Box",
   unitEachLabel = "Each",
+  unitBagLabel = "Bag",
   boxesPerCase = 0,
   showCaseBoxSteppers = false,
   canEditBoxesPerCase = false,
@@ -173,10 +174,11 @@ export function CatalogQtyCard({
   hideQtyControls?: boolean;
   sellUnit?: string;
   allowUnitChoice?: boolean;
-  onSellUnitChange?: (sku: string, unit: "CS" | "BX" | "EA") => void;
+  onSellUnitChange?: (sku: string, unit: "CS" | "BX" | "EA" | "BG") => void;
   unitCaseLabel?: string;
   unitBoxLabel?: string;
   unitEachLabel?: string;
+  unitBagLabel?: string;
   boxesPerCase?: number;
   showCaseBoxSteppers?: boolean;
   canEditBoxesPerCase?: boolean;
@@ -200,15 +202,19 @@ export function CatalogQtyCard({
       ? formatNewItemComingDate(item.newItemComingDate, lang)
       : null;
   const dualSteppers = Boolean(showCaseBoxSteppers && boxesPerCase >= 2);
-  const dualInnerUnit: SellUnit = sellUnit === "EA" ? "EA" : "BX";
-  const dualInnerLabel = dualInnerUnit === "EA" ? unitEachLabel : unitBoxLabel;
+  const dualInnerUnit: SellUnit =
+    sellUnit === "EA" ? "EA" : sellUnit === "BG" ? "BG" : "BX";
+  const dualInnerLabel =
+    dualInnerUnit === "EA" ? unitEachLabel : dualInnerUnit === "BG" ? unitBagLabel : unitBoxLabel;
   const unitText = dualSteppers
     ? dualInnerLabel
     : sellUnit === "BX"
       ? unitBoxLabel
       : sellUnit === "EA"
         ? unitEachLabel
-        : unitCaseLabel;
+        : sellUnit === "BG"
+          ? unitBagLabel
+          : unitCaseLabel;
   const hasQty = Number(qty) > 0;
   const qtyNum = Number(qty) || 0;
   const showBogoRoundUp =
