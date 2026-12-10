@@ -11,6 +11,10 @@ export type CatalogItem = {
   barcode?: string;
   upc?: string;
   size?: string;
+  /** Warehouse UM from catalog (CS, BX, BG, …). */
+  um?: string;
+  /** Admin override: cs, bx, or both. Empty follows catalog UM. */
+  orderUnits?: string;
   limitedQty?: string;
   palletSize?: string;
   imageUrl?: string;
@@ -79,6 +83,8 @@ export type ClearanceItem = CatalogItem & {
 export type CartItem = {
   sku: string;
   qty: string;
+  /** Catalog sell unit: CS (case) or BX (box). */
+  um?: string;
   /** True when line was added from clearance tab (NH_ITEMS email tag). */
   nhItems?: boolean;
   /** True when line was added from the NDH tab. */

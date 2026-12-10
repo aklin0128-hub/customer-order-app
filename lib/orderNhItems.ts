@@ -13,6 +13,7 @@ export type QtyMaps = {
 export type OrderSubmitLine = {
   sku: string;
   qty: string;
+  um?: string;
   nhItems?: boolean;
   ndh?: boolean;
   expiryDate?: string;

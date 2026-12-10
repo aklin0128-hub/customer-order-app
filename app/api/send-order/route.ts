@@ -49,9 +49,11 @@ export async function POST(req: Request) {
     let cleanedItems: OrderLine[] = items
       .map((item: any) => {
         const ndh = Boolean(item?.ndh);
+        const umRaw = String(item?.um || "").trim().toUpperCase();
         return {
           sku: String(item?.sku || "").trim().toUpperCase(),
           qty: String(item?.qty || "").trim(),
+          um: umRaw === "BX" || umRaw === "CS" ? umRaw : undefined,
           ndh,
           nhItems: Boolean(item?.nhItems) && !ndh,
           expiryDate: ndh ? String(item?.expiryDate || "").trim() || undefined : undefined,

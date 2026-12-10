@@ -35,6 +35,8 @@ type Product = {
   brand?: string;
   status?: string;
   size?: string;
+  um?: string;
+  orderUnits?: string;
   barcode?: string;
   upc?: string;
   limitedQty?: string;
@@ -121,6 +123,7 @@ export default function AdminProductsPage() {
   const [status, setStatus] = useState("NORMAL");
   const [categories, setCategories] = useState<string[]>([]);
   const [size, setSize] = useState("");
+  const [orderUnits, setOrderUnits] = useState("");
   const [barcode, setBarcode] = useState("");
   const [upc, setUpc] = useState("");
   const [limitedQty, setLimitedQty] = useState("");
@@ -277,6 +280,7 @@ export default function AdminProductsPage() {
       return tags.length > 0 ? [tags[0]] : [];
     });
     setSize(p.size || "");
+    setOrderUnits(String(p.orderUnits || ""));
     setBarcode(p.barcode || "");
     setUpc(p.upc || "");
     setLimitedQty(p.limitedQty || "");
@@ -431,6 +435,7 @@ export default function AdminProductsPage() {
           status,
           categories,
           size,
+          orderUnits,
           barcode,
           upc,
           limitedQty,
@@ -490,7 +495,7 @@ export default function AdminProductsPage() {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authed, formDirty, uploadingNewPdf, sku, name, brand, status, categories, size, barcode, upc, limitedQty, palletSize, imageUrl, isNew, justAdded, outOfStock, newItemComingSoon, newItemDescription, newItemDescriptionPdfUrl, newPublishedDate, newItemComingDate, newItemListPrice]);
+  }, [authed, formDirty, uploadingNewPdf, sku, name, brand, status, categories, size, orderUnits, barcode, upc, limitedQty, palletSize, imageUrl, isNew, justAdded, outOfStock, newItemComingSoon, newItemDescription, newItemDescriptionPdfUrl, newPublishedDate, newItemComingDate, newItemListPrice]);
 
   const uploadNewItemPdf = async (file: File | null) => {
     const finalSku = sku.trim().toUpperCase();
@@ -890,6 +895,22 @@ export default function AdminProductsPage() {
               <div>
                 <label className="admin-field-label">Size</label>
                 <input value={size} onChange={(e) => updateText(setSize, e.target.value)} style={inputStyle} />
+              </div>
+              <div>
+                <label className="admin-field-label">Order unit</label>
+                <select
+                  value={orderUnits}
+                  onChange={(e) => {
+                    setOrderUnits(e.target.value);
+                    markDirty();
+                  }}
+                  style={inputStyle}
+                >
+                  <option value="">Catalog default (BX items: Case or Box)</option>
+                  <option value="cs">Case only</option>
+                  <option value="bx">Box only</option>
+                  <option value="both">Case or Box</option>
+                </select>
               </div>
               <div>
                 <label className="admin-field-label">Limited qty</label>

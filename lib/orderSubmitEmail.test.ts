@@ -11,6 +11,7 @@ import {
   buildOrderEmail,
   lineTag,
   splitOrderLinesForEmail,
+  formatOrderLine,
 } from "./orderSubmitEmail";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -106,10 +107,19 @@ test("attachNdhPrices fills PRICE from listing and sku fallback", () => {
   assert.equal(keepClient[0].price, "9.99");
 });
 
+test("formatOrderLine appends BX unit", () => {
+  assert.equal(formatOrderLine({ sku: "02042K", qty: "3", um: "BX" }), "02042K - 3 BX");
+  assert.equal(formatOrderLine({ sku: "00003D", qty: "2", um: "CS" }), "00003D - 2");
+});
+
 test("order download CSV only puts PRICE on NDH lines", () => {
   assert.equal(
     buildOrderDownloadCsv([{ sku: "A1", qty: "2", price: "42.52" }]),
     "SKU,Qty\nA1,2"
+  );
+  assert.equal(
+    buildOrderDownloadCsv([{ sku: "02042K", qty: "3", um: "BX" }]),
+    "SKU,Qty,UM\n02042K,3,BX"
   );
   assert.equal(
     buildOrderDownloadCsv([{ sku: "B2", qty: "1", ndh: true, price: "4.17" }]),

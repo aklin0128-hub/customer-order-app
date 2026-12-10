@@ -11,6 +11,8 @@ export type OrderDraftPayload = {
   orderEmail?: string;
   cart?: { sku: string; qty: string }[];
   catalogQtyMap?: Record<string, string>;
+  /** SKU -> CS | BX for catalog lines that guests can order by box. */
+  catalogUnitMap?: Record<string, string>;
   /** Per-browser cart contributions; display qty = sum across devices. */
   deviceCarts?: Record<string, DeviceCartSlice>;
   /** SKU -> removedAt. Suppresses a SKU until a newer device add. */
@@ -95,6 +97,7 @@ export function draftSaveFingerprint(input: {
   note?: string;
   orderEmail?: string;
   catalogQtyMap?: Record<string, string>;
+  catalogUnitMap?: Record<string, string>;
   deviceQtyMap?: Record<string, string>;
   removedSkus?: Record<string, string>;
 }): string {
@@ -104,6 +107,10 @@ export function draftSaveFingerprint(input: {
     note: String(input.note || "").trim(),
     orderEmail: String(input.orderEmail || "").trim(),
     qty: sortedQtyEntries(input.catalogQtyMap),
+    unit: Object.entries(input.catalogUnitMap || {})
+      .map(([sku, um]) => [String(sku || "").toUpperCase(), String(um || "").toUpperCase()] as const)
+      .filter(([sku, um]) => sku && (um === "CS" || um === "BX"))
+      .sort(([a], [b]) => a.localeCompare(b)),
     device: sortedQtyEntries(input.deviceQtyMap),
     removed: Object.keys(normalizeRemovedSkus(input.removedSkus)).sort(),
   });
@@ -437,6 +444,10 @@ export function mergeOrderDrafts(
     removedSkus,
     itemAddedAt,
     catalogQtyMap: aggregate,
+    catalogUnitMap: {
+      ...(older.catalogUnitMap || {}),
+      ...(newer.catalogUnitMap || {}),
+    },
     cart: cartItemsFromQtyMap(aggregate),
     updatedAt,
   });
@@ -590,6 +601,10 @@ export function resolveCollaborativeCloudSave(options: {
     removedSkus,
     itemAddedAt,
     catalogQtyMap: aggregate,
+    catalogUnitMap: {
+      ...(base.catalogUnitMap || {}),
+      ...(incoming.catalogUnitMap || {}),
+    },
     cart: cartItemsFromQtyMap(aggregate),
     updatedAt: now,
   });
@@ -678,6 +693,19 @@ export function normalizeOrderDraft(
           .filter((item) => item.sku && item.qty)
       : cartItemsFromQtyMap(catalogQtyMap),
     catalogQtyMap,
+    catalogUnitMap:
+      raw.catalogUnitMap && typeof raw.catalogUnitMap === "object"
+        ? Object.fromEntries(
+            Object.entries(raw.catalogUnitMap)
+              .map(([sku, um]) => [
+                cleanSku(sku),
+                String(um || "")
+                  .trim()
+                  .toUpperCase(),
+              ])
+              .filter(([sku, um]) => sku && (um === "CS" || um === "BX"))
+          )
+        : undefined,
     deviceCarts: hasDevices ? deviceCarts : undefined,
     removedSkus: Object.keys(removedSkus).length > 0 ? removedSkus : undefined,
     itemAddedAt: Object.keys(itemAddedAt).length > 0 ? itemAddedAt : undefined,

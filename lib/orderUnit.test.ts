@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  attachSellUnits,
+  defaultSellUnit,
+  resolveOrderUnitsMode,
+  resolveSellUnit,
+} from "./orderUnit";
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+test("BX catalog items default to Case or Box, CS stays case-only", () => {
+  assert.equal(resolveOrderUnitsMode({ um: "BX" }), "both");
+  assert.equal(defaultSellUnit({ um: "BX" }), "BX");
+  assert.equal(resolveOrderUnitsMode({ um: "CS" }), "cs");
+  assert.equal(defaultSellUnit({ um: "CS" }), "CS");
+  assert.equal(resolveOrderUnitsMode({ um: "BX", orderUnits: "bx" }), "bx");
+  assert.equal(resolveOrderUnitsMode({ um: "CS", orderUnits: "both" }), "both");
+});
+
+test("saved unit is kept only when the SKU allows it", () => {
+  assert.equal(resolveSellUnit({ um: "BX" }, "CS"), "CS");
+  assert.equal(resolveSellUnit({ um: "CS" }, "BX"), "CS");
+  assert.equal(resolveSellUnit({ um: "CS", orderUnits: "both" }, "BX"), "BX");
+});
+
+test("attachSellUnits writes UM on catalog lines only", () => {
+  const lines = attachSellUnits(
+    [
+      { sku: "02042K", qty: "2" },
+      { sku: "00003D", qty: "1" },
+      { sku: "A1", qty: "1", ndh: true },
+    ],
+    { "00003D": "BX" },
+    (sku) => (sku === "02042K" ? { um: "BX" } : { um: "CS" })
+  );
+  assert.equal(lines[0].um, "BX");
+  assert.equal(lines[1].um, "CS");
+  assert.equal(lines[2].um, undefined);
+});
+
+test("order UI exposes Case/Box picker", () => {
+  const card = readFileSync(join(here, "../app/order/components/CatalogQtyCard.tsx"), "utf8");
+  const products = readFileSync(join(here, "../app/admin/products/page.tsx"), "utf8");
+  const email = readFileSync(join(here, "./orderSubmitEmail.ts"), "utf8");
+  assert.match(card, /allowUnitChoice/);
+  assert.match(products, /orderUnits/);
+  assert.match(email, /item\.um/);
+});

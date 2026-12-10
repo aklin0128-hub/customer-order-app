@@ -102,6 +102,11 @@ export function CatalogQtyCard({
   listPriceLabel,
   hideInventoryStatus,
   hideQtyControls,
+  sellUnit,
+  allowUnitChoice,
+  onSellUnitChange,
+  unitCaseLabel = "Case",
+  unitBoxLabel = "Box",
 }: {
   item: CatalogItem;
   qty: string;
@@ -159,6 +164,11 @@ export function CatalogQtyCard({
   hideInventoryStatus?: boolean;
   /** Public browse pages: same card, no +/− qty controls. */
   hideQtyControls?: boolean;
+  sellUnit?: string;
+  allowUnitChoice?: boolean;
+  onSellUnitChange?: (sku: string, unit: "CS" | "BX") => void;
+  unitCaseLabel?: string;
+  unitBoxLabel?: string;
 }) {
   const [draftCategory, setDraftCategory] = useState<string | null>(null);
   const [categorySaving, setCategorySaving] = useState(false);
@@ -458,7 +468,12 @@ export function CatalogQtyCard({
       {promoPrice ? <div style={promoPriceStyle}>{promoPrice}</div> : null}
       {promoDetails ? <div className="catalog-qty-card-promo-details">{promoDetails}</div> : null}
       {policyNote ? <div style={clearancePolicyStyle}>{policyNote}</div> : null}
-      {hasQty ? <div style={inCartTagStyle}>{inCartLabel}: {qty}</div> : null}
+      {hasQty ? (
+        <div style={inCartTagStyle}>
+          {inCartLabel}: {qty}
+          {sellUnit === "BX" ? ` ${unitBoxLabel}` : allowUnitChoice && sellUnit === "CS" ? ` ${unitCaseLabel}` : ""}
+        </div>
+      ) : null}
     </>
   );
 
@@ -513,6 +528,50 @@ export function CatalogQtyCard({
 
       {hideQtyControls ? null : (
       <div className="catalog-qty-card-stepper">
+        {allowUnitChoice && onSellUnitChange ? (
+          <div className="catalog-qty-card-unit" style={{ display: "flex", gap: 4, marginBottom: 6 }}>
+            <button
+              type="button"
+              onClick={() => onSellUnitChange(item.sku, "CS")}
+              disabled={disabled || orderingBlocked}
+              style={{
+                flex: 1,
+                border: sellUnit === "CS" ? "1.5px solid #0f766e" : "1px solid #d1d5db",
+                background: sellUnit === "CS" ? "#ccfbf1" : "#fff",
+                color: "#134e4a",
+                borderRadius: 8,
+                padding: "5px 4px",
+                fontSize: 11,
+                fontWeight: 800,
+                cursor: disabled || orderingBlocked ? "default" : "pointer",
+              }}
+            >
+              {unitCaseLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => onSellUnitChange(item.sku, "BX")}
+              disabled={disabled || orderingBlocked}
+              style={{
+                flex: 1,
+                border: sellUnit === "BX" ? "1.5px solid #0f766e" : "1px solid #d1d5db",
+                background: sellUnit === "BX" ? "#ccfbf1" : "#fff",
+                color: "#134e4a",
+                borderRadius: 8,
+                padding: "5px 4px",
+                fontSize: 11,
+                fontWeight: 800,
+                cursor: disabled || orderingBlocked ? "default" : "pointer",
+              }}
+            >
+              {unitBoxLabel}
+            </button>
+          </div>
+        ) : sellUnit === "BX" ? (
+          <div style={{ fontSize: 11, fontWeight: 800, color: "#0f766e", marginBottom: 4, textAlign: "center" }}>
+            {unitBoxLabel}
+          </div>
+        ) : null}
         <div style={catalogStepperStyle}>
           <button
             type="button"

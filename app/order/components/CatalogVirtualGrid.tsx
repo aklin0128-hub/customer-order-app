@@ -35,6 +35,11 @@ type CatalogCardExtras = Partial<
     | "onAdminCategoryChange"
     | "adminCategoryLabel"
     | "adminCategoryAutoLabel"
+    | "sellUnit"
+    | "allowUnitChoice"
+    | "onSellUnitChange"
+    | "unitCaseLabel"
+    | "unitBoxLabel"
   >
 >;
 

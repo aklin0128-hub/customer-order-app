@@ -14,6 +14,7 @@ import {
 import { mapLegacyCategoryToMain } from "@/lib/catalogMainCategories";
 import { parseNewPublishedDate, parseNewItemComingDate } from "@/lib/catalogNewItems";
 import { normalizeNewItemListPrice } from "@/lib/newItemListPrice";
+import { parseOrderUnitsMode } from "@/lib/orderUnit";
 import { bustServerDataCache, SERVER_CACHE } from "@/lib/serverDataCache";
 import { redis } from "@/lib/redis";
 import catalogData from "@/data/catalog_sku_master_extracted.json";
@@ -28,6 +29,7 @@ type Product = {
   brand?: string;
   status?: string;
   size?: string;
+  orderUnits?: string;
   barcode?: string;
   upc?: string;
   limitedQty?: string;
@@ -118,6 +120,7 @@ export async function POST(req: Request) {
     const brand = String(body?.brand || "").trim();
     const status = String(body?.status || "").trim().toUpperCase();
     const size = String(body?.size || "").trim();
+    const orderUnits = parseOrderUnitsMode(body?.orderUnits) || undefined;
     const barcode = String(body?.barcode || "").trim();
     const upc = String(body?.upc || "").trim();
     const limitedQty = String(body?.limitedQty || "").trim();
@@ -202,6 +205,7 @@ export async function POST(req: Request) {
       brand,
       status,
       size,
+      orderUnits,
       barcode,
       upc,
       limitedQty,

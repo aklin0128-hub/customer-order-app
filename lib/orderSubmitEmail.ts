@@ -5,6 +5,7 @@ import { CLEARANCE_ORDER_EMAIL_TAG, NDH_ORDER_EMAIL_TAG } from "@/lib/orderEmail
 export type OrderEmailLine = {
   sku: string;
   qty: string;
+  um?: string;
   nhItems?: boolean;
   ndh?: boolean;
   expiryDate?: string;
@@ -70,9 +71,13 @@ export function attachNdhPrices<T extends OrderEmailLine>(lines: T[], listings: 
 
 export function buildOrderDownloadCsv(items: OrderEmailLine[]) {
   if (items.some((item) => item.ndh)) return buildCsv(items, "ndh");
-  const rows = [["SKU", "Qty"]];
+  const showUm = items.some((item) => String(item.um || "").trim().toUpperCase() === "BX");
+  const rows = showUm ? [["SKU", "Qty", "UM"]] : [["SKU", "Qty"]];
   for (const item of items) {
-    rows.push([String(item.sku || "").trim().toUpperCase(), String(item.qty || "").trim()]);
+    const sku = String(item.sku || "").trim().toUpperCase();
+    const qty = String(item.qty || "").trim();
+    if (showUm) rows.push([sku, qty, String(item.um || "CS").trim().toUpperCase() || "CS"]);
+    else rows.push([sku, qty]);
   }
   return rows.map((row) => row.map(csvEscape).join(",")).join("\n");
 }
@@ -94,8 +99,10 @@ function csvEscape(value: unknown) {
 export function formatOrderLine(item: OrderEmailLine) {
   const sku = String(item.sku || "").trim().toUpperCase();
   const qty = String(item.qty || "").trim();
+  const um = String(item.um || "").trim().toUpperCase();
+  const qtyPart = um && um !== "CS" ? `${qty} ${um}` : qty;
   const tag = lineTag(item);
-  return tag ? `${sku} - ${qty} - ${tag}` : `${sku} - ${qty}`;
+  return tag ? `${sku} - ${qtyPart} - ${tag}` : `${sku} - ${qtyPart}`;
 }
 
 export function buildCsv(items: OrderEmailLine[], kind: "catalog" | "ndh" = "catalog") {

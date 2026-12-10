@@ -114,6 +114,12 @@ import {
 } from "@/lib/orderNhItems";
 import { ndhListingKey } from "@/lib/ndhListParse";
 import { attachNdhPrices, buildOrderDownloadCsv } from "@/lib/orderSubmitEmail";
+import {
+  attachSellUnits,
+  resolveOrderUnitsMode,
+  resolveSellUnit,
+  type SellUnit,
+} from "@/lib/orderUnit";
 import { copy } from "./orderCopy";
 import { readInitialStickyPanelOpen, useMobileViewport } from "./useMobileViewport";
 import {
@@ -208,6 +214,7 @@ export default function OrderPage() {
     note: "",
     cart: [] as CartItem[],
     catalogQtyMap: {} as Record<string, string>,
+    catalogUnitMap: {} as Record<string, string>,
   });
   const deviceIdRef = useRef("");
   const cloudDraftRef = useRef<OrderDraftPayload | null>(null);
@@ -235,6 +242,7 @@ export default function OrderPage() {
   qtyInputRef.current = qtyInput;
   const [cart, setCart] = useState<CartItem[]>([]);
   const [catalogQtyMap, setCatalogQtyMap] = useState<Record<string, string>>({});
+  const [catalogUnitMap, setCatalogUnitMap] = useState<Record<string, string>>({});
   /** Session-only clearance cart — independent from catalogQtyMap. Not saved in drafts. */
   const [clearanceQtyMap, setClearanceQtyMap] = useState<Record<string, string>>({});
   /** Session-only NDH cart — independent from catalog and Near Date Sale. Not saved in drafts. */
@@ -829,8 +837,9 @@ export default function OrderPage() {
       note,
       cart,
       catalogQtyMap,
+      catalogUnitMap,
     };
-  }, [accountNo, storeName, phone, orderEmail, note, cart, catalogQtyMap]);
+  }, [accountNo, storeName, phone, orderEmail, note, cart, catalogQtyMap, catalogUnitMap]);
 
   useEffect(() => {
     setAutoLoaded(false);
@@ -883,6 +892,11 @@ export default function OrderPage() {
       setNote(normalized.note || "");
       const map = buildCatalogQtyMapFromDraft(normalized);
       setCatalogQtyMap(map);
+      setCatalogUnitMap(
+        normalized.catalogUnitMap && typeof normalized.catalogUnitMap === "object"
+          ? { ...normalized.catalogUnitMap }
+          : {}
+      );
       if (!opts?.keepClearance) setClearanceQtyMap({});
       setCart(cartItemsFromQtyMap(map));
       localStorage.setItem(`draft_${accountNo}`, JSON.stringify(normalized));
@@ -945,6 +959,7 @@ export default function OrderPage() {
             note: merged.note,
             orderEmail: merged.orderEmail,
             catalogQtyMap: buildCatalogQtyMapFromDraft(merged),
+            catalogUnitMap: merged.catalogUnitMap,
             deviceQtyMap: deviceQtyMapRef.current,
             removedSkus: merged.removedSkus,
           });
@@ -1024,6 +1039,7 @@ export default function OrderPage() {
       note,
       cart,
       catalogQtyMap,
+      catalogUnitMap,
       deviceCarts: {
         ...(cloudDraftRef.current?.deviceCarts || {}),
         [deviceId]: {
@@ -1044,6 +1060,7 @@ export default function OrderPage() {
         // Authoritative shared cart from UI — not re-aggregated peer leftovers.
         desiredSharedQtyMap: catalogQtyMap,
         catalogQtyMap,
+        catalogUnitMap,
         deviceId,
         deviceQtyMap: deviceQtyMapRef.current,
         removedSkus: cloudDraftRef.current?.removedSkus,
@@ -1055,6 +1072,7 @@ export default function OrderPage() {
         note: draft.note,
         orderEmail: draft.orderEmail,
         catalogQtyMap,
+        catalogUnitMap,
         deviceQtyMap: deviceQtyMapRef.current,
         removedSkus: cloudDraftRef.current?.removedSkus,
       });
@@ -1134,7 +1152,7 @@ export default function OrderPage() {
     }, 4000);
 
     return () => clearTimeout(timer);
-  }, [ready, accountNo, storeName, phone, orderEmail, note, cart, catalogQtyMap, autoLoaded]);
+  }, [ready, accountNo, storeName, phone, orderEmail, note, cart, catalogQtyMap, catalogUnitMap, autoLoaded]);
 
   useEffect(() => {
     if (!ready || !accountNo) return;
@@ -1167,6 +1185,7 @@ export default function OrderPage() {
         note: payload.note,
         orderEmail: payload.orderEmail,
         catalogQtyMap: snapshot.catalogQtyMap || payload.catalogQtyMap,
+        catalogUnitMap: snapshot.catalogUnitMap || payload.catalogUnitMap,
         deviceQtyMap: deviceQtyMapRef.current,
         removedSkus: cloudDraftRef.current?.removedSkus,
       });
@@ -1562,7 +1581,11 @@ export default function OrderPage() {
     [catalogQtyMap, clearanceQtyMap, ndhQtyMap]
   );
 
-  const cartDisplayItems = useMemo(() => buildCartDisplayItems(qtyMaps), [qtyMaps]);
+  const cartDisplayItems = useMemo(
+    () =>
+      attachSellUnits(buildCartDisplayItems(qtyMaps), catalogUnitMap, (sku) => getCatalogItemBySku(sku) || {}),
+    [qtyMaps, catalogUnitMap, catalogVersion]
+  );
 
   const cartItemCount = useMemo(() => countCartLines(qtyMaps), [qtyMaps]);
 
@@ -2230,7 +2253,11 @@ export default function OrderPage() {
   };
 
   const getCurrentSubmitItems = () => {
-    return attachNdhPrices(expandOrderSubmitLines(qtyMaps), ndhItems);
+    return attachSellUnits(
+      attachNdhPrices(expandOrderSubmitLines(qtyMaps), ndhItems),
+      catalogUnitMap,
+      (sku) => getCatalogItemBySku(sku) || {}
+    );
   };
 
   const unavailableSubmitItems = useMemo(
@@ -2298,6 +2325,7 @@ export default function OrderPage() {
 
       const parsed: CartItem[] = [];
       const parsedMap: Record<string, string> = {};
+      const parsedUnits: Record<string, string> = {};
 
       for (let i = startIndex; i < lines.length; i++) {
         const parts = lines[i].split(",");
@@ -2305,10 +2333,12 @@ export default function OrderPage() {
 
         const sku = (parts[0] || "").trim().toUpperCase();
         const qty = (parts[1] || "").trim().toUpperCase();
+        const um = (parts[2] || "").trim().toUpperCase();
         if (!sku || !qty) continue;
 
-        parsed.push({ sku, qty });
+        parsed.push({ sku, qty, um: um === "BX" || um === "CS" ? um : undefined });
         if (Number(qty) > 0) parsedMap[sku] = String(Number(qty));
+        if (um === "BX" || um === "CS") parsedUnits[sku] = um;
       }
 
       if (parsed.length === 0) {
@@ -2318,6 +2348,7 @@ export default function OrderPage() {
 
       syncDeviceContributionsForCatalogMap(parsedMap, { replace: true });
       setCatalogQtyMap(parsedMap);
+      setCatalogUnitMap(parsedUnits);
       setClearanceQtyMap({});
       setNdhQtyMap({});
       setCart(buildCartDisplayItems({ catalog: parsedMap, clearance: {}, ndh: {} }));
@@ -2573,6 +2604,29 @@ export default function OrderPage() {
         {t.availableOnly}
       </button>
     </div>
+  );
+
+  const setSellUnitForSku = useCallback((sku: string, unit: SellUnit) => {
+    const clean = sku.toUpperCase();
+    setCatalogUnitMap((prev) => ({ ...prev, [clean]: unit }));
+    lastLocalEditAtRef.current = Date.now();
+    cartDirtyRef.current = true;
+  }, []);
+
+  const unitCardPropsForSku = useCallback(
+    (sku: string) => {
+      const clean = sku.toUpperCase();
+      const item = getCatalogItemBySku(clean);
+      const mode = resolveOrderUnitsMode(item);
+      return {
+        sellUnit: resolveSellUnit(item, catalogUnitMap[clean]),
+        allowUnitChoice: mode === "both",
+        onSellUnitChange: setSellUnitForSku,
+        unitCaseLabel: t.unitCase,
+        unitBoxLabel: t.unitBox,
+      };
+    },
+    [catalogUnitMap, catalogVersion, setSellUnitForSku, t.unitBox, t.unitCase]
   );
 
   const favoriteCardProps = useCallback((sku: string) => {
@@ -3364,6 +3418,7 @@ export default function OrderPage() {
                       onAdjust={adjustCatalogQty}
                       onUpdateQty={updateCatalogQty}
                       {...favoriteCardProps(sku)}
+                      {...unitCardPropsForSku(sku)}
                     />
                   );
                 })}
@@ -3420,6 +3475,7 @@ export default function OrderPage() {
                       onAdjust={adjustCatalogQty}
                       onUpdateQty={updateCatalogQty}
                       {...favoriteCardProps(sku)}
+                      {...unitCardPropsForSku(sku)}
                     />
                   );
                 })}
@@ -3627,7 +3683,7 @@ export default function OrderPage() {
                 adminCategoryAutoLabel={adminCardProps.adminCategoryAutoLabel}
                 canOrderItem={isOrderableItem}
                 orderBlockedMessage={(item) => formatOrderNotAvailableMessage(item.sku || "", item.status, t)}
-                extraCardProps={favoriteCardProps}
+                extraCardProps={(sku) => ({ ...favoriteCardProps(sku), ...unitCardPropsForSku(sku) })}
                 onAdjust={adjustCatalogQty}
                 onUpdateQty={updateCatalogQty}
               />
