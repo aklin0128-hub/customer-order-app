@@ -41,6 +41,7 @@ type CatalogCardExtras = Partial<
     | "unitCaseLabel"
     | "unitBoxLabel"
     | "unitEachLabel"
+    | "unitBagLabel"
     | "boxesPerCase"
     | "showCaseBoxSteppers"
     | "canEditBoxesPerCase"

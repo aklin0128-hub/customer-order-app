@@ -912,7 +912,7 @@ export default function AdminProductsPage() {
                   }}
                   style={inputStyle}
                 >
-                  <option value="">Catalog default (BX: Case or Box · EA: Each)</option>
+                  <option value="">Catalog default (BX: Case or Box · EA: Each · BG: BG)</option>
                   <option value="cs">Case only</option>
                   <option value="bx">Box only</option>
                   <option value="ea">Each only</option>
@@ -920,7 +920,7 @@ export default function AdminProductsPage() {
                 </select>
               </div>
               <div>
-                <label className="admin-field-label">Units per case (box or each)</label>
+                <label className="admin-field-label">Boxes/case (or each/case)</label>
                 <input
                   value={boxesPerCase}
                   onChange={(e) => updateText(setBoxesPerCase, e.target.value)}

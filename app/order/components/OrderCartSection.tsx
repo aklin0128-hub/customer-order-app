@@ -225,7 +225,9 @@ export function OrderCartSection({
                                 ? t.unitBox
                                 : item.um === "EA"
                                   ? t.unitEach
-                                  : t.unitCase}
+                                  : item.um === "BG"
+                                    ? t.unitBag
+                                    : t.unitCase}
                         </span>
                         <button type="button" onClick={() => onAdjustQty(item.sku, 1, item.nhItems, item.ndh, item.expiryDate)} className="order-cart-qty-btn" aria-label="+">
                           +

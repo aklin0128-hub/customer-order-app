@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   attachSellUnits,
   defaultSellUnit,
+  isPackChoiceMode,
   parseBoxesPerCase,
   resolveOrderUnitsMode,
   resolveSellUnit,
@@ -15,13 +16,16 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-test("BX catalog items default to Case or Box, CS stays case-only, EA is each", () => {
+test("BX catalog items default to Case or Box, CS stays case-only, EA is each, BG is BG", () => {
   assert.equal(resolveOrderUnitsMode({ um: "BX" }), "both");
   assert.equal(defaultSellUnit({ um: "BX" }), "BX");
   assert.equal(resolveOrderUnitsMode({ um: "CS" }), "cs");
   assert.equal(defaultSellUnit({ um: "CS" }), "CS");
   assert.equal(resolveOrderUnitsMode({ um: "EA" }), "ea");
   assert.equal(defaultSellUnit({ um: "EA" }), "EA");
+  assert.equal(resolveOrderUnitsMode({ um: "BG" }), "bg");
+  assert.equal(defaultSellUnit({ um: "BG" }), "BG");
+  assert.equal(isPackChoiceMode("bg"), false);
   assert.equal(resolveOrderUnitsMode({ um: "BX", orderUnits: "bx" }), "bx");
   assert.equal(resolveOrderUnitsMode({ um: "CS", orderUnits: "both" }), "both");
   assert.equal(resolveOrderUnitsMode({ um: "CS", orderUnits: "ea" }), "ea");
@@ -38,14 +42,16 @@ test("attachSellUnits writes UM on catalog lines only", () => {
     [
       { sku: "02042K", qty: "2" },
       { sku: "00003D", qty: "1" },
+      { sku: "00002D", qty: "1" },
       { sku: "A1", qty: "1", ndh: true },
     ],
     { "00003D": "BX" },
-    (sku) => (sku === "02042K" ? { um: "BX" } : { um: "CS" })
+    (sku) => (sku === "02042K" ? { um: "BX" } : sku === "00002D" ? { um: "BG" } : { um: "CS" })
   );
   assert.equal(lines[0].um, "BX");
   assert.equal(lines[1].um, "CS");
-  assert.equal(lines[2].um, undefined);
+  assert.equal(lines[2].um, "BG");
+  assert.equal(lines[3].um, undefined);
 });
 
 test("size 6X10X7.8 OZ means 6 boxes per case", () => {
@@ -77,4 +83,5 @@ test("order UI puts Case/Box/Each beside the qty number", () => {
   assert.match(products, /Each only/);
   assert.match(email, /item\.um/);
   assert.match(copy, /unitEach:/);
+  assert.match(copy, /unitBag:\s*"BG"/);
 });

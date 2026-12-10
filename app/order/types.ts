@@ -85,7 +85,7 @@ export type ClearanceItem = CatalogItem & {
 export type CartItem = {
   sku: string;
   qty: string;
-  /** Catalog sell unit: CS (case), BX (box), or EA (each). */
+  /** Catalog sell unit: CS (case), BX (box), EA (each), or BG (bag). */
   um?: string;
   /** True when line was added from clearance tab (NH_ITEMS email tag). */
   nhItems?: boolean;

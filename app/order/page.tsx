@@ -116,6 +116,9 @@ import { ndhListingKey } from "@/lib/ndhListParse";
 import { attachNdhPrices, buildOrderDownloadCsv } from "@/lib/orderSubmitEmail";
 import {
   attachSellUnits,
+  dualInnerSellUnit,
+  isPackChoiceMode,
+  isSellUnit,
   parseBoxesPerCase,
   resolveOrderUnitsMode,
   resolveSellUnit,
@@ -2373,9 +2376,9 @@ export default function OrderPage() {
         const um = (parts[2] || "").trim().toUpperCase();
         if (!sku || !qty) continue;
 
-        parsed.push({ sku, qty, um: um === "BX" || um === "CS" || um === "EA" ? um : undefined });
+        parsed.push({ sku, qty, um: isSellUnit(um) ? um : undefined });
         if (Number(qty) > 0) parsedMap[sku] = String(Number(qty));
-        if (um === "BX" || um === "CS" || um === "EA") parsedUnits[sku] = um;
+        if (isSellUnit(um)) parsedUnits[sku] = um;
       }
 
       if (parsed.length === 0) {
@@ -2656,8 +2659,8 @@ export default function OrderPage() {
       const item = getCatalogItemBySku(clean);
       const mode = resolveOrderUnitsMode(item);
       const pack = parseBoxesPerCase(item?.size, item?.boxesPerCase);
-      const dualInner = mode === "ea" ? "EA" : "BX";
-      const dual = pack >= 2 && (mode === "both" || mode === "bx" || mode === "ea");
+      const dualInner = dualInnerSellUnit(mode);
+      const dual = pack >= 2 && isPackChoiceMode(mode);
       return {
         sellUnit: dual ? dualInner : resolveSellUnit(item, catalogUnitMap[clean]),
         allowUnitChoice: mode === "both" && !dual,
@@ -2665,9 +2668,10 @@ export default function OrderPage() {
         unitCaseLabel: t.unitCase,
         unitBoxLabel: t.unitBox,
         unitEachLabel: t.unitEach,
+        unitBagLabel: t.unitBag,
         boxesPerCase: dual ? pack : 0,
         showCaseBoxSteppers: dual,
-        canEditBoxesPerCase: showAdminEditLinks && (mode === "both" || mode === "bx" || mode === "ea"),
+        canEditBoxesPerCase: showAdminEditLinks && isPackChoiceMode(mode),
         onBoxesPerCaseChange: showAdminEditLinks ? handleAdminBoxesPerCaseChange : undefined,
         boxesPerCaseLabel: mode === "ea" ? t.eachPerCase : t.boxesPerCase,
       };
@@ -2680,6 +2684,7 @@ export default function OrderPage() {
       showAdminEditLinks,
       t.boxesPerCase,
       t.eachPerCase,
+      t.unitBag,
       t.unitBox,
       t.unitCase,
       t.unitEach,

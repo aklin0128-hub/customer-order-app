@@ -109,6 +109,7 @@ export function CatalogQtyCard({
   unitCaseLabel = "Case",
   unitBoxLabel = "Box",
   unitEachLabel = "Each",
+  unitBagLabel = "BG",
   boxesPerCase = 0,
   showCaseBoxSteppers = false,
   canEditBoxesPerCase = false,
@@ -173,10 +174,11 @@ export function CatalogQtyCard({
   hideQtyControls?: boolean;
   sellUnit?: string;
   allowUnitChoice?: boolean;
-  onSellUnitChange?: (sku: string, unit: "CS" | "BX" | "EA") => void;
+  onSellUnitChange?: (sku: string, unit: "CS" | "BX" | "EA" | "BG") => void;
   unitCaseLabel?: string;
   unitBoxLabel?: string;
   unitEachLabel?: string;
+  unitBagLabel?: string;
   boxesPerCase?: number;
   showCaseBoxSteppers?: boolean;
   canEditBoxesPerCase?: boolean;
@@ -208,7 +210,9 @@ export function CatalogQtyCard({
       ? unitBoxLabel
       : sellUnit === "EA"
         ? unitEachLabel
-        : unitCaseLabel;
+        : sellUnit === "BG"
+          ? unitBagLabel
+          : unitCaseLabel;
   const hasQty = Number(qty) > 0;
   const qtyNum = Number(qty) || 0;
   const showBogoRoundUp =
