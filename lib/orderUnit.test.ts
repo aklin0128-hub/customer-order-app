@@ -51,6 +51,7 @@ test("order UI puts Case/Box/Each beside the qty number", () => {
   const products = readFileSync(join(here, "../app/admin/products/page.tsx"), "utf8");
   const email = readFileSync(join(here, "./orderSubmitEmail.ts"), "utf8");
   const copy = readFileSync(join(here, "../app/order/orderCopy.ts"), "utf8");
+  assert.match(card, /catalog-qty-card-qty-mid/);
   assert.match(card, /catalog-qty-card-unit-beside/);
   assert.match(card, /cycleSellUnit/);
   assert.match(card, /unitEachLabel/);

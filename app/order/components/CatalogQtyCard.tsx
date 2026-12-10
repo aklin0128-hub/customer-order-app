@@ -543,54 +543,33 @@ export function CatalogQtyCard({
           >
             −
           </button>
-          <input
-            className="catalog-qty-step-input"
-            value={qty}
-            onChange={(e) => onUpdateQty(item.sku, e.target.value)}
-            placeholder="0"
-            size={3}
-            inputMode="numeric"
-            disabled={disabled || orderingBlocked}
-            style={{ ...catalogStepInputStyle, opacity: disabled || orderingBlocked ? 0.5 : 1 }}
-          />
-          {allowUnitChoice && onSellUnitChange ? (
-            <button
-              type="button"
-              className="catalog-qty-card-unit-beside"
-              onClick={() =>
-                onSellUnitChange(item.sku, cycleSellUnit((sellUnit as SellUnit) || "CS", item))
-              }
+          <div className="catalog-qty-card-qty-mid">
+            <input
+              className="catalog-qty-step-input"
+              value={qty}
+              onChange={(e) => onUpdateQty(item.sku, e.target.value)}
+              placeholder="0"
+              size={3}
+              inputMode="numeric"
               disabled={disabled || orderingBlocked}
-              aria-label={unitText}
-              style={{
-                border: "1px solid #99f6e4",
-                background: "#f0fdfa",
-                color: "#0f766e",
-                borderRadius: 8,
-                padding: "0 6px",
-                height: 44,
-                fontSize: 11,
-                fontWeight: 800,
-                cursor: disabled || orderingBlocked ? "default" : "pointer",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {unitText}
-            </button>
-          ) : (
-            <span
-              className="catalog-qty-card-unit-beside"
-              style={{
-                color: "#0f766e",
-                fontSize: 11,
-                fontWeight: 800,
-                whiteSpace: "nowrap",
-                padding: "0 4px",
-              }}
-            >
-              {unitText}
-            </span>
-          )}
+              style={{ ...catalogStepInputStyle, opacity: disabled || orderingBlocked ? 0.5 : 1 }}
+            />
+            {allowUnitChoice && onSellUnitChange ? (
+              <button
+                type="button"
+                className="catalog-qty-card-unit-beside"
+                onClick={() =>
+                  onSellUnitChange(item.sku, cycleSellUnit((sellUnit as SellUnit) || "CS", item))
+                }
+                disabled={disabled || orderingBlocked}
+                aria-label={unitText}
+              >
+                {unitText}
+              </button>
+            ) : (
+              <span className="catalog-qty-card-unit-beside">{unitText}</span>
+            )}
+          </div>
           <button
             type="button"
             className="catalog-qty-step-btn"

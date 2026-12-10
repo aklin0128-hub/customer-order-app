@@ -2300,13 +2300,38 @@
   min-width: 0;
 }
 
+.catalog-qty-card-qty-mid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+
 .catalog-qty-card-unit-beside {
-  font-size: 11px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 3.6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
   font-weight: 800;
   color: #0f766e;
   line-height: 1.1;
-  text-align: center;
+  text-align: left;
   white-space: nowrap;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  height: auto;
+}
+
+button.catalog-qty-card-unit-beside {
+  border: 1px solid #99f6e4;
+  background: #f0fdfa;
+  border-radius: 8px;
+  padding: 0 6px;
+  cursor: pointer;
 }
 
 .catalog-qty-step-btn {
@@ -2316,9 +2341,10 @@
 }
 
 .catalog-qty-step-input {
-  min-width: 0;
-  width: 100%;
-  max-width: 100%;
+  min-width: 32px;
+  width: 32px;
+  flex: 0 0 32px;
+  max-width: 32px;
   color: #111827;
   background: #ffffff;
   -webkit-text-fill-color: #111827;
@@ -3706,12 +3732,16 @@
 
   .catalog-qty-card-stepper button.catalog-qty-card-unit-beside {
     width: auto !important;
-    min-width: 36px !important;
+    min-width: 0 !important;
+    height: 44px !important;
     font-size: 11px !important;
-    padding: 0 6px !important;
+    padding: 0 4px !important;
   }
 
   .catalog-qty-card-stepper input {
+    width: 36px !important;
+    min-width: 32px !important;
+    max-width: 36px !important;
     min-height: 44px !important;
     font-size: 16px !important;
     padding: 0 2px !important;
@@ -3721,7 +3751,7 @@
   }
 
   .catalog-qty-card-stepper > div {
-    grid-template-columns: 44px minmax(0, 1fr) auto 44px !important;
+    grid-template-columns: 44px minmax(40px, 1fr) 44px !important;
     gap: 4px !important;
   }
 

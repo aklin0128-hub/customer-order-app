@@ -338,7 +338,7 @@ export const inCartTagStyle: CSSProperties = {
 };
 export const catalogStepperStyle: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "44px minmax(0, 1fr) auto 44px",
+  gridTemplateColumns: "36px minmax(40px, 1fr) 36px",
   gap: 4,
   alignItems: "center",
   marginTop: 0,
@@ -346,7 +346,7 @@ export const catalogStepperStyle: CSSProperties = {
   minWidth: 0,
 };
 export const catalogStepBtnStyle: CSSProperties = {
-  width: 44,
+  width: 36,
   height: 44,
   borderRadius: 12,
   border: "1px solid #d1d5db",
@@ -357,7 +357,9 @@ export const catalogStepBtnStyle: CSSProperties = {
   lineHeight: 1,
 };
 export const catalogStepInputStyle: CSSProperties = {
-  width: "100%",
+  width: 32,
+  minWidth: 32,
+  flex: "0 0 32px",
   height: 44,
   borderRadius: 10,
   border: "1px solid #d1d5db",
