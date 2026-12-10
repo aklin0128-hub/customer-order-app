@@ -62,13 +62,13 @@ export function resolveSellUnit(
 /** Boxes in one case. Admin override wins; otherwise first number in size like 6X10X7.8 OZ. */
 export function parseBoxesPerCase(size?: string, override?: string | number): number {
   const fromOverride = Number(String(override ?? "").trim());
-  if (Number.isInteger(fromOverride) && fromOverride >= 2 && fromOverride <= 99) return fromOverride;
+  if (Number.isInteger(fromOverride) && fromOverride >= 2 && fromOverride <= 200) return fromOverride;
   const match = String(size || "")
     .trim()
     .match(/^(\d+)\s*[xX×/]/);
   if (!match) return 0;
   const n = Number(match[1]);
-  if (Number.isInteger(n) && n >= 2 && n <= 24) return n;
+  if (Number.isInteger(n) && n >= 2 && n <= 200) return n;
   return 0;
 }
 

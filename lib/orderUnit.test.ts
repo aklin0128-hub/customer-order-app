@@ -54,6 +54,8 @@ test("size 6X10X7.8 OZ means 6 boxes per case", () => {
   assert.equal(parseBoxesPerCase("6X3.3 LB"), 6);
   assert.equal(parseBoxesPerCase("CS"), 0);
   assert.equal(parseBoxesPerCase("6X10X7.8 OZ", 10), 10);
+  assert.equal(parseBoxesPerCase("", 5), 5);
+  assert.equal(parseBoxesPerCase("", 50), 50);
   assert.deepEqual(splitBoxCaseQty(13, 6), { cases: 2, boxes: 1, total: 13 });
 });
 
@@ -64,6 +66,7 @@ test("order UI puts Case/Box/Each beside the qty number", () => {
   const copy = readFileSync(join(here, "../app/order/orderCopy.ts"), "utf8");
   assert.match(card, /catalog-qty-card-qty-mid/);
   assert.match(card, /catalog-qty-dual/);
+  assert.match(card, /onBoxesPerCaseChange/);
   assert.match(card, /catalog-qty-card-unit-beside/);
   assert.match(card, /cycleSellUnit/);
   assert.match(card, /unitEachLabel/);

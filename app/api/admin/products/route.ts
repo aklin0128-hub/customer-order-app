@@ -122,9 +122,10 @@ export async function POST(req: Request) {
     const status = String(body?.status || "").trim().toUpperCase();
     const size = String(body?.size || "").trim();
     const orderUnits = parseOrderUnitsMode(body?.orderUnits) || undefined;
-    const boxesPerCase = body?.boxesPerCase === undefined || body?.boxesPerCase === ""
-      ? undefined
-      : parseBoxesPerCase("", body.boxesPerCase) || undefined;
+    const boxesPerCase =
+      body?.boxesPerCase === undefined || body?.boxesPerCase === ""
+        ? undefined
+        : parseBoxesPerCase("", body.boxesPerCase) || undefined;
     const barcode = String(body?.barcode || "").trim();
     const upc = String(body?.upc || "").trim();
     const limitedQty = String(body?.limitedQty || "").trim();
@@ -265,16 +266,29 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Missing SKU." }, { status: 400 });
     }
 
-    if (!body || !Object.prototype.hasOwnProperty.call(body, "category")) {
+    const hasCategory = Boolean(body && Object.prototype.hasOwnProperty.call(body, "category"));
+    const hasBoxesPerCase = Boolean(body && Object.prototype.hasOwnProperty.call(body, "boxesPerCase"));
+    if (!hasCategory && !hasBoxesPerCase) {
       return NextResponse.json({ error: "Missing category." }, { status: 400 });
     }
 
-    const categories = resolveCategoryPatchInput(body.category);
-    if (categories === null) {
-      return NextResponse.json(
-        { error: "Invalid category. Use DRY, FROZEN, FRESH, HOUSEWARE, or empty for AUTO." },
-        { status: 400 }
-      );
+    if (hasCategory) {
+      const categories = resolveCategoryPatchInput(body.category);
+      if (categories === null) {
+        return NextResponse.json(
+          { error: "Invalid category. Use DRY, FROZEN, FRESH, HOUSEWARE, or empty for AUTO." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const boxesPerCase = hasBoxesPerCase
+      ? body.boxesPerCase === "" || body.boxesPerCase == null
+        ? undefined
+        : parseBoxesPerCase("", body.boxesPerCase) || undefined
+      : undefined;
+    if (hasBoxesPerCase && body.boxesPerCase !== "" && body.boxesPerCase != null && !boxesPerCase) {
+      return NextResponse.json({ error: "Boxes per case must be 2–200." }, { status: 400 });
     }
 
     const catalogProduct = (catalogData as Product[]).find(
@@ -291,7 +305,7 @@ export async function PATCH(req: Request) {
       sku,
     };
 
-    const withCategory = applyProductCategoryPatch(existing, body.category);
+    const withCategory = hasCategory ? applyProductCategoryPatch(existing, body.category) : existing;
     const newItemStorageLabel =
       resolveNewItemStorageLabel({
         category: withCategory.category,
@@ -302,6 +316,7 @@ export async function PATCH(req: Request) {
     const product: Product = {
       ...withCategory,
       sku,
+      ...(hasBoxesPerCase ? { boxesPerCase } : {}),
       newItemStorageLabel,
       source: "Redis",
       updatedAt: new Date().toISOString(),

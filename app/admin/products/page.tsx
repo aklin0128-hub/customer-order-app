@@ -925,7 +925,7 @@ export default function AdminProductsPage() {
                   value={boxesPerCase}
                   onChange={(e) => updateText(setBoxesPerCase, e.target.value)}
                   style={inputStyle}
-                  placeholder="blank = from Size (6X10… → 6)"
+                  placeholder="5, 10, 50 — blank uses Size"
                   inputMode="numeric"
                 />
               </div>

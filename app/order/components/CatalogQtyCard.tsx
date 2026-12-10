@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatCatalogAddedDateForItem, formatNewItemComingDate, formatNewItemPublishedDate } from "@/lib/catalogNewItems";
 import { formatNewItemListPriceDisplay } from "@/lib/newItemListPrice";
@@ -111,6 +111,9 @@ export function CatalogQtyCard({
   unitEachLabel = "Each",
   boxesPerCase = 0,
   showCaseBoxSteppers = false,
+  canEditBoxesPerCase = false,
+  onBoxesPerCaseChange,
+  boxesPerCaseLabel = "Boxes/case",
 }: {
   item: CatalogItem;
   qty: string;
@@ -176,9 +179,16 @@ export function CatalogQtyCard({
   unitEachLabel?: string;
   boxesPerCase?: number;
   showCaseBoxSteppers?: boolean;
+  canEditBoxesPerCase?: boolean;
+  onBoxesPerCaseChange?: (sku: string, boxesPerCase: string) => void | Promise<void>;
+  boxesPerCaseLabel?: string;
 }) {
   const [draftCategory, setDraftCategory] = useState<string | null>(null);
   const [categorySaving, setCategorySaving] = useState(false);
+  const [draftBoxesPerCase, setDraftBoxesPerCase] = useState(
+    boxesPerCase >= 2 ? String(boxesPerCase) : ""
+  );
+  const [boxesPerCaseSaving, setBoxesPerCaseSaving] = useState(false);
   const addedDateText =
     showAddedDate && addedDateLabel ? formatCatalogAddedDateForItem(item, lang) : null;
   const publishedDateText =
@@ -230,6 +240,11 @@ export function CatalogQtyCard({
   const explicitCategory = readProductCategories(item)[0] || "";
   const categorySelectValue = draftCategory ?? explicitCategory;
   const showAdminCategory = Boolean(showAdminEdit && onAdminCategoryChange);
+  const showAdminBoxesPerCase = Boolean(showAdminEdit && canEditBoxesPerCase && onBoxesPerCaseChange);
+
+  useEffect(() => {
+    setDraftBoxesPerCase(boxesPerCase >= 2 ? String(boxesPerCase) : "");
+  }, [boxesPerCase, item.sku]);
 
   const saveAdminCategory = async (next: string) => {
     if (!onAdminCategoryChange || next === explicitCategory) return;
@@ -242,6 +257,21 @@ export function CatalogQtyCard({
     } finally {
       setCategorySaving(false);
       setDraftCategory(null);
+    }
+  };
+
+  const saveAdminBoxesPerCase = async () => {
+    if (!onBoxesPerCaseChange) return;
+    const next = draftBoxesPerCase.trim();
+    const current = boxesPerCase >= 2 ? String(boxesPerCase) : "";
+    if (next === current) return;
+    setBoxesPerCaseSaving(true);
+    try {
+      await onBoxesPerCaseChange(item.sku, next);
+    } catch {
+      setDraftBoxesPerCase(current);
+    } finally {
+      setBoxesPerCaseSaving(false);
     }
   };
 
@@ -546,6 +576,26 @@ export function CatalogQtyCard({
 
       {hideQtyControls ? null : (
       <div className="catalog-qty-card-stepper">
+        {showAdminBoxesPerCase ? (
+          <label className="catalog-qty-card-admin-pack">
+            <span className="catalog-qty-card-admin-pack-label">{boxesPerCaseLabel}</span>
+            <input
+              className="catalog-qty-card-admin-pack-input"
+              value={draftBoxesPerCase}
+              inputMode="numeric"
+              placeholder="5 / 10 / 50"
+              disabled={boxesPerCaseSaving || disabled}
+              onChange={(e) => setDraftBoxesPerCase(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+              onBlur={() => void saveAdminBoxesPerCase()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+            />
+          </label>
+        ) : null}
         {dualSteppers ? (
           <>
             <div className="catalog-qty-dual-head">

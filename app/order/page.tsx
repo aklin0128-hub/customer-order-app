@@ -540,6 +540,42 @@ export default function OrderPage() {
     [showTransientToast, t.adminCategoryFailed, t.adminCategorySaved]
   );
 
+  const handleAdminBoxesPerCaseChange = useCallback(
+    async (sku: string, boxesPerCase: string) => {
+      const password = getSavedAdminPassword();
+      if (!password) {
+        setShowAdminEditLinks(false);
+        throw new Error("Admin login required.");
+      }
+
+      const res = await fetch("/api/admin/products", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": password,
+        },
+        body: JSON.stringify({ sku, boxesPerCase }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showTransientToast(String(data?.error || t.boxesPerCaseFailed));
+        throw new Error(String(data?.error || t.boxesPerCaseFailed));
+      }
+
+      const saved = Number(data?.product?.boxesPerCase);
+      const patch = {
+        boxesPerCase: Number.isInteger(saved) && saved >= 2 ? saved : undefined,
+      };
+      patchCatalogItem(sku, patch);
+      setSeasonalItems((prev) => patchSkuFields(prev, sku, patch));
+      setPromotionItems((prev) => patchSkuFields(prev, sku, patch));
+      setClearanceItems((prev) => patchSkuFields(prev, sku, patch));
+      setCatalogVersion((v) => v + 1);
+      showTransientToast(t.boxesPerCaseSaved, 1800);
+    },
+    [showTransientToast, t.boxesPerCaseFailed, t.boxesPerCaseSaved]
+  );
+
   const toggleFavorite = useCallback(
     (sku: string) => {
       const clean = normalizeFavoriteSku(sku);
@@ -2630,9 +2666,22 @@ export default function OrderPage() {
         unitEachLabel: t.unitEach,
         boxesPerCase: dual ? pack : 0,
         showCaseBoxSteppers: dual,
+        canEditBoxesPerCase: showAdminEditLinks && (mode === "both" || mode === "bx"),
+        onBoxesPerCaseChange: showAdminEditLinks ? handleAdminBoxesPerCaseChange : undefined,
+        boxesPerCaseLabel: t.boxesPerCase,
       };
     },
-    [catalogUnitMap, catalogVersion, setSellUnitForSku, t.unitBox, t.unitCase, t.unitEach]
+    [
+      catalogUnitMap,
+      catalogVersion,
+      handleAdminBoxesPerCaseChange,
+      setSellUnitForSku,
+      showAdminEditLinks,
+      t.boxesPerCase,
+      t.unitBox,
+      t.unitCase,
+      t.unitEach,
+    ]
   );
 
   const favoriteCardProps = useCallback((sku: string) => {
