@@ -1,16 +1,12 @@
 import "@/lib/invoice/registerPdfNodePolyfills";
 
-import { Buffer } from "node:buffer";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
-import { ingestInvoiceFile } from "@/lib/invoice/ingestInvoiceFile";
 import {
   inboundEmailTargets,
   invoiceInboundAddress,
-  isInvoiceInboundRecipient,
-  isInvoicePdfAttachment,
-  normalizeEmailAddress,
 } from "@/lib/invoice/inboundInvoiceEmail";
+import { ingestResendReceivedEmail } from "@/lib/invoice/ingestResendReceivedEmail";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -55,70 +51,25 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, ignored: event.type || "unknown" });
   }
 
-  const emailId = String(event.data?.email_id || "").trim();
-  if (!emailId) {
-    return NextResponse.json({ ok: true, ignored: "missing_email_id" });
-  }
-
-  if (!isInvoiceInboundRecipient(inboundEmailTargets(event))) {
-    return NextResponse.json({ ok: true, ignored: "wrong_recipient" });
-  }
-
-  const { data: attachments, error } = await resend.emails.receiving.attachments.list({
-    emailId,
-  });
-  if (error) {
-    const status = Number((error as { statusCode?: number }).statusCode) || 500;
-    if (status === 403) return NextResponse.json({ ok: true, ignored: "quota" });
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  const pdfs = (attachments?.data || []).filter((att) =>
-    isInvoicePdfAttachment({
-      filename: att.filename,
-      content_type: att.content_type,
-      content_disposition: att.content_disposition,
-      size: att.size,
-    })
-  );
-
-  if (pdfs.length === 0) {
-    return NextResponse.json({ ok: true, processed: 0, reason: "no_pdf" });
-  }
-
-  const from = normalizeEmailAddress(String(event.data?.from || ""));
-  const results = [];
-  for (const att of pdfs) {
-    if (!att.download_url) continue;
-    const fileRes = await fetch(att.download_url);
-    if (!fileRes.ok) {
-      results.push({ filename: att.filename, error: `download ${fileRes.status}` });
-      continue;
+  try {
+    const result = await ingestResendReceivedEmail({
+      apiKey,
+      emailId: String(event.data?.email_id || ""),
+      from: event.data?.from,
+      to: event.data?.to,
+      receivedFor: event.data?.received_for,
+      requireInboundRecipient: true,
+    });
+    if (!result.processed && result.ignored) {
+      console.info("[inbound-invoice]", result.ignored, inboundEmailTargets(event).join(","));
     }
-    const buffer = Buffer.from(await fileRes.arrayBuffer());
-    try {
-      const ingested = await ingestInvoiceFile({
-        buffer,
-        mime: att.content_type || "application/pdf",
-        storeName: "(Email import)",
-        applyToHistory: true,
-        sourceNote: `Source: inbound email (${from || "unknown"})`,
-      });
-      results.push({
-        filename: att.filename,
-        skipped: ingested.skipped === true,
-        accountNo: ingested.skipped ? ingested.accountNo : ingested.record.accountNo,
-        invoiceNo: ingested.skipped ? ingested.invoiceNo : ingested.record.invoiceNo,
-      });
-    } catch (err) {
-      results.push({
-        filename: att.filename,
-        error: err instanceof Error ? err.message : "ingest failed",
-      });
-    }
+    return NextResponse.json({ ok: true, ...result });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "ingest failed";
+    const status = Number((err as { statusCode?: number })?.statusCode) || 500;
+    console.error("[inbound-invoice]", message);
+    return NextResponse.json({ error: message }, { status });
   }
-
-  return NextResponse.json({ ok: true, processed: results.length, results });
 }
 
 export async function GET() {
