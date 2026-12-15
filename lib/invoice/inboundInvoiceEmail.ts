@@ -1,4 +1,4 @@
-export const DEFAULT_INVOICE_INBOUND_EMAIL = "invoices@inbound.rhorder.online";
+export const DEFAULT_INVOICE_INBOUND_EMAIL = "invoices@venooastoi.resend.app";
 
 export function invoiceInboundAddress() {
   return String(process.env.INVOICE_INBOUND_EMAIL || DEFAULT_INVOICE_INBOUND_EMAIL)
@@ -12,17 +12,19 @@ export function normalizeEmailAddress(value: string) {
   return (angle ? angle[1] : raw).trim();
 }
 
-/** Allow invoices@host and invoices+tag@host. */
+/** Resend *.resend.app inboxes accept any local part; custom hosts still require invoices@ or invoices+tag@. */
 export function isInvoiceInboundRecipient(addresses: string[] | undefined, inbound = invoiceInboundAddress()) {
   const want = normalizeEmailAddress(inbound);
   if (!want.includes("@")) return false;
   const [wantUser, wantHost] = want.split("@");
   const local = String(wantUser || "").split("+")[0];
+  const anyLocal = local === "*" || String(wantHost || "").endsWith(".resend.app");
   return (addresses || []).some((addr) => {
     const got = normalizeEmailAddress(addr);
-    if (got === want) return true;
     const [user, host] = got.split("@");
-    return String(host || "") === wantHost && String(user || "").split("+")[0] === local;
+    if (String(host || "") !== wantHost) return false;
+    if (anyLocal) return true;
+    return got === want || String(user || "").split("+")[0] === local;
   });
 }
 
