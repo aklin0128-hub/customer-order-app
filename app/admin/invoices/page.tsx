@@ -758,6 +758,7 @@ export default function AdminInvoicesPage() {
           {inbound?.configured
             ? "Inbound webhook is configured. Forwarded PDFs should appear in this list after Resend receives them."
             : "Still need a Resend webhook (email.received) at /api/inbound/invoice-email and RESEND_WEBHOOK_SECRET on Vercel."}
+        </p>
       </section>
 
       <section style={{ ...panel, marginBottom: 16 }}>
