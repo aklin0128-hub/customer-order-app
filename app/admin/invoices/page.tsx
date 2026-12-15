@@ -742,22 +742,27 @@ export default function AdminInvoicesPage() {
       <section style={{ ...panel, marginBottom: 16 }}>
         <h2 style={panelTitle}>Forward invoices</h2>
         <p style={{ margin: "8px 0 0", fontSize: 13, color: "#374151", lineHeight: 1.5 }}>
-          No company IT needed. In Outlook, make a rule: if the message has a PDF, forward it to{" "}
-          <strong>{inbound?.address || "invoices@venooastoi.resend.app"}</strong>. Any address at{" "}
-          <code>venooastoi.resend.app</code> also works. We parse the PDF the same way as a manual upload. Duplicates
-          are skipped.
+          Company Outlook cannot send to <code>.resend.app</code>. Forward PDFs to{" "}
+          <strong>{inbound?.address || "invoices@inbound.rhorder.online"}</strong>. That is a subdomain of{" "}
+          <code>rhorder.online</code> (GoDaddy). We parse the PDF the same way as a manual upload. Duplicates are
+          skipped.
         </p>
         <ol style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: 13, color: "#374151", lineHeight: 1.55 }}>
-          <li>Outlook → Settings → Mail → Rules → Add new rule</li>
-          <li>Condition: Has attachment (or From your billing mailbox)</li>
           <li>
-            Action: Forward to <code>{inbound?.address || "invoices@venooastoi.resend.app"}</code>
+            Resend → Domains → add <code>inbound.rhorder.online</code> → turn on Receiving → copy the MX it shows
+          </li>
+          <li>
+            GoDaddy DNS for rhorder.online: MX, Name <code>inbound</code>, Priority 10, Value = that MX host
+          </li>
+          <li>
+            Outlook rule: subject contains <code>Sales Invoice</code>, has attachment, forward to{" "}
+            <code>{inbound?.address || "invoices@inbound.rhorder.online"}</code>
           </li>
         </ol>
         <p style={{ margin: "10px 0 0", fontSize: 12, color: inbound?.configured ? "#047857" : "#92400e" }}>
           {inbound?.configured
-            ? "Inbound webhook is configured. Forwarded PDFs should appear in this list after Resend receives them."
-            : "Still need a Resend webhook (email.received) at /api/inbound/invoice-email and RESEND_WEBHOOK_SECRET on Vercel."}
+            ? "Webhook secret is set. After the MX is in DNS, forwarded PDFs should appear in this list."
+            : "Still need RESEND_WEBHOOK_SECRET on Vercel and a Resend webhook at /api/inbound/invoice-email."}
         </p>
       </section>
 
