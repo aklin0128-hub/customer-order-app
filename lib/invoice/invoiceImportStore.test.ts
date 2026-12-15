@@ -14,7 +14,7 @@ import {
 } from "./invoiceImportCompact";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const uploadSrc = readFileSync(join(here, "../../app/api/admin/upload-invoice/route.ts"), "utf8");
+const uploadSrc = readFileSync(join(here, "./ingestInvoiceFile.ts"), "utf8");
 const importsRouteSrc = readFileSync(join(here, "../../app/api/admin/invoice-imports/route.ts"), "utf8");
 const analyticsSrc = readFileSync(join(here, "../analyticsCommon.ts"), "utf8");
 
