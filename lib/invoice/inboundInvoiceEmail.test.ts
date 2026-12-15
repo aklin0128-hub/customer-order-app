@@ -15,14 +15,16 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 
 test("inbound address matching allows plus tags", () => {
-  assert.equal(normalizeEmailAddress("Name <Invoices@venooastoi.resend.app>"), "invoices@venooastoi.resend.app");
-  assert.equal(isInvoiceInboundRecipient(["invoices@venooastoi.resend.app"], DEFAULT_INVOICE_INBOUND_EMAIL), true);
-  assert.equal(isInvoiceInboundRecipient(["elin@venooastoi.resend.app"], DEFAULT_INVOICE_INBOUND_EMAIL), true);
-  assert.equal(isInvoiceInboundRecipient(["orders@rhorder.online"], DEFAULT_INVOICE_INBOUND_EMAIL), false);
   assert.equal(
-    isInvoiceInboundRecipient(["invoices+elin@inbound.rhorder.online"], "invoices@inbound.rhorder.online"),
+    normalizeEmailAddress("Name <Invoices@inbound.rhorder.online>"),
+    "invoices@inbound.rhorder.online"
+  );
+  assert.equal(isInvoiceInboundRecipient(["invoices@inbound.rhorder.online"], DEFAULT_INVOICE_INBOUND_EMAIL), true);
+  assert.equal(
+    isInvoiceInboundRecipient(["invoices+elin@inbound.rhorder.online"], DEFAULT_INVOICE_INBOUND_EMAIL),
     true
   );
+  assert.equal(isInvoiceInboundRecipient(["orders@rhorder.online"], DEFAULT_INVOICE_INBOUND_EMAIL), false);
 });
 
 test("only real PDF attachments are ingested", () => {
