@@ -17,7 +17,9 @@ export type IngestReceivedResult = {
   error?: string;
 };
 
-export function resendApiKeyRestriction(error: { name?: string; message?: string; statusCode?: number } | null | undefined) {
+type ResendErr = { name?: string; message?: string; statusCode?: number | null } | null | undefined;
+
+export function resendApiKeyRestriction(error: ResendErr) {
   const name = String(error?.name || "");
   const message = String(error?.message || "");
   if (name === "restricted_api_key" || /restricted to only send/i.test(message)) {
@@ -26,7 +28,7 @@ export function resendApiKeyRestriction(error: { name?: string; message?: string
   return null;
 }
 
-export function ingestReceivedErrorMessage(error: { name?: string; message?: string; statusCode?: number } | null | undefined) {
+export function ingestReceivedErrorMessage(error: ResendErr) {
   if (resendApiKeyRestriction(error) === "send_only") {
     return "RESEND_API_KEY can only send mail. Create a Full access key in Resend and replace it on Vercel.";
   }
