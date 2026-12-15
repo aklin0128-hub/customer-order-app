@@ -19,6 +19,8 @@ export function OrderCartSection({
   onClose,
   lineCount,
   totalCases,
+  estimatedPallets = 0,
+  missingPalletLines = 0,
   onAdjustQty,
   onQtyInput,
   onRemove,
@@ -36,6 +38,8 @@ export function OrderCartSection({
   onClose?: () => void;
   lineCount: number;
   totalCases: number;
+  estimatedPallets?: number;
+  missingPalletLines?: number;
   onAdjustQty: (sku: string, delta: number, nhItems?: boolean, ndh?: boolean, expiryDate?: string) => void;
   onQtyInput: (sku: string, value: string, nhItems?: boolean, ndh?: boolean, expiryDate?: string) => void;
   onRemove: (sku: string, nhItems?: boolean, ndh?: boolean, expiryDate?: string) => void;
@@ -68,8 +72,8 @@ export function OrderCartSection({
                 {t.orderCart}
               </h2>
               {lineCount > 0 ? (
-                <span className="order-cart-header-count">
-                  {formatLinesAndCases(lang, lineCount, totalCases, t)}
+                <span className="order-cart-header-count" title={t.estPalletsHint}>
+                  {formatLinesAndCases(lang, lineCount, totalCases, t, estimatedPallets)}
                 </span>
               ) : null}
             </div>
@@ -82,8 +86,8 @@ export function OrderCartSection({
             <span className="order-cart-header-title">
               {t.orderCart}
               {lineCount > 0 ? (
-                <span className="order-cart-header-count">
-                  {formatLinesAndCases(lang, lineCount, totalCases, t)}
+                <span className="order-cart-header-count" title={t.estPalletsHint}>
+                  {formatLinesAndCases(lang, lineCount, totalCases, t, estimatedPallets)}
                 </span>
               ) : null}
             </span>
@@ -260,6 +264,12 @@ export function OrderCartSection({
               })}
             </div>
           )}
+
+          {estimatedPallets > 0 && missingPalletLines > 0 ? (
+            <p className="order-cart-pallet-hint" title={t.estPalletsHint}>
+              {t.estPalletsMissing.replace("{count}", String(missingPalletLines))}
+            </p>
+          ) : null}
 
           {tools ? tools : null}
         </div>
