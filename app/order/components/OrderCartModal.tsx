@@ -19,6 +19,8 @@ export function OrderCartModal({
   ndhSkus,
   lineCount,
   totalCases,
+  estimatedPallets = 0,
+  missingPalletLines = 0,
   submitting,
   statusMessage,
   onAdjustQty,
@@ -39,6 +41,8 @@ export function OrderCartModal({
   ndhSkus?: Set<string>;
   lineCount: number;
   totalCases: number;
+  estimatedPallets?: number;
+  missingPalletLines?: number;
   submitting: boolean;
   statusMessage?: string;
   onAdjustQty: (sku: string, delta: number, nhItems?: boolean, ndh?: boolean, expiryDate?: string) => void;
@@ -96,6 +100,8 @@ export function OrderCartModal({
           onClose={onClose}
           lineCount={lineCount}
           totalCases={totalCases}
+          estimatedPallets={estimatedPallets}
+          missingPalletLines={missingPalletLines}
           onAdjustQty={onAdjustQty}
           onQtyInput={onQtyInput}
           onRemove={onRemove}

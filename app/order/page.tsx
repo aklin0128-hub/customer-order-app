@@ -114,6 +114,7 @@ import {
 } from "@/lib/orderNhItems";
 import { ndhListingKey } from "@/lib/ndhListParse";
 import { attachNdhPrices, buildOrderDownloadCsv } from "@/lib/orderSubmitEmail";
+import { estimateOrderPallets } from "@/lib/orderPallet";
 import {
   attachSellUnits,
   dualInnerSellUnit,
@@ -1634,6 +1635,11 @@ export default function OrderPage() {
   }, [cartItemCount]);
 
   const totalCases = useMemo(() => countTotalCases(qtyMaps), [qtyMaps]);
+
+  const palletEstimate = useMemo(
+    () => estimateOrderPallets(cartDisplayItems, (sku) => getCatalogItemBySku(sku)),
+    [cartDisplayItems, catalogVersion]
+  );
 
   const blockAddForSku = (cleanSku: string) => {
     const catalogItem = getCatalogItemBySku(cleanSku);
@@ -3784,6 +3790,8 @@ export default function OrderPage() {
         ndhSkus={ndhSkuSetForOrder}
         lineCount={cartItemCount}
         totalCases={totalCases}
+        estimatedPallets={palletEstimate.pallets}
+        missingPalletLines={palletEstimate.missingLines}
         submitting={submitting}
         onAdjustQty={adjustCartLineQty}
         onQtyInput={updateCartLineQty}
@@ -3908,6 +3916,7 @@ export default function OrderPage() {
           phone={phone}
           note={note}
           totalCases={totalCases}
+          estimatedPallets={palletEstimate.pallets}
           submitting={submitting}
           onAdjustQty={adjustCartLineQty}
           onQtyInput={updateCartLineQty}

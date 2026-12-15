@@ -14,4 +14,8 @@ test("formatLinesAndCases keeps a space around the dot", () => {
     formatLinesAndCases("en", 1, 4, { lines: "lines", cases: "cases" }),
     "1 line · 4 cases"
   );
+  assert.equal(
+    formatLinesAndCases("en", 1, 56, { lines: "lines", cases: "cases" }, 1),
+    "1 line · 56 cases · ~1 PL"
+  );
 });

@@ -54,6 +54,7 @@ export function OrderReviewModal({
   phone = "",
   note = "",
   totalCases = 0,
+  estimatedPallets = 0,
   submitting,
   onAdjustQty,
   onQtyInput,
@@ -79,6 +80,7 @@ export function OrderReviewModal({
   phone?: string;
   note?: string;
   totalCases?: number;
+  estimatedPallets?: number;
   submitting: boolean;
   onAdjustQty: (sku: string, delta: number, nhItems?: boolean, ndh?: boolean, expiryDate?: string) => void;
   onQtyInput: (sku: string, value: string, nhItems?: boolean, ndh?: boolean, expiryDate?: string) => void;
@@ -125,6 +127,7 @@ export function OrderReviewModal({
       phone={phone}
       note={note}
       totalCases={totalCases}
+      estimatedPallets={estimatedPallets}
       submitting={submitting}
       onAdjustQty={onAdjustQty}
       onQtyInput={onQtyInput}
@@ -154,6 +157,7 @@ function OrderReviewModalContent({
   phone = "",
   note = "",
   totalCases = 0,
+  estimatedPallets = 0,
   submitting,
   onAdjustQty,
   onQtyInput,
@@ -205,7 +209,7 @@ function OrderReviewModalContent({
             <div style={{ fontSize: 12, color: "#6b7280", marginTop: 4, lineHeight: 1.4, wordBreak: "break-word" }}>
               <span>{accountNo}</span>
               {storeName ? ` · ${storeName}` : ""}
-              {` · ${formatLinesAndCases(lang, items.length, totalCases, t)}`}
+              {` · ${formatLinesAndCases(lang, items.length, totalCases, t, estimatedPallets)}`}
             </div>
             {phone.trim() ? (
               <div style={{ fontSize: 12, color: "#4b5563", marginTop: 4 }}>
