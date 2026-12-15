@@ -107,6 +107,7 @@ export default function AdminInvoicesPage() {
   const [dupChecked, setDupChecked] = useState(false);
   const [dupGroups, setDupGroups] = useState<DuplicateGroup[]>([]);
   const [selectedDupIds, setSelectedDupIds] = useState<string[]>([]);
+  const [inbound, setInbound] = useState<{ address: string; configured: boolean } | null>(null);
 
   const loadImports = async (page = listPage) => {
     try {
@@ -146,6 +147,20 @@ export default function AdminInvoicesPage() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed, search, listPage]);
+
+  useEffect(() => {
+    if (!authed) return;
+    void (async () => {
+      try {
+        const res = await fetch("/api/admin/invoice-inbound", { cache: "no-store", headers: adminHeaders() });
+        const data = (await res.json()) as { address?: string; configured?: boolean };
+        if (res.ok && data.address) setInbound({ address: data.address, configured: Boolean(data.configured) });
+      } catch {
+        setInbound(null);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed]);
 
   const upload = async () => {
     if (files.length === 0) {
@@ -722,6 +737,27 @@ export default function AdminInvoicesPage() {
             })}
           </div>
         ) : null}
+      </section>
+
+      <section style={{ ...panel, marginBottom: 16 }}>
+        <h2 style={panelTitle}>Forward invoices</h2>
+        <p style={{ margin: "8px 0 0", fontSize: 13, color: "#374151", lineHeight: 1.5 }}>
+          No company IT needed. In Outlook, make a rule: if the message has a PDF, forward it to{" "}
+          <strong>{inbound?.address || "invoices@inbound.rhorder.online"}</strong>. We parse the PDF the same way as
+          a manual upload. Duplicates are skipped.
+        </p>
+        <ol style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: 13, color: "#374151", lineHeight: 1.55 }}>
+          <li>Outlook → Settings → Mail → Rules → Add new rule</li>
+          <li>Condition: Has attachment (or From your billing mailbox)</li>
+          <li>
+            Action: Forward to <code>{inbound?.address || "invoices@inbound.rhorder.online"}</code>
+          </li>
+        </ol>
+        <p style={{ margin: "10px 0 0", fontSize: 12, color: inbound?.configured ? "#047857" : "#92400e" }}>
+          {inbound?.configured
+            ? "Inbound webhook is configured. After you add the Resend receiving domain + MX, forwarded PDFs land here automatically."
+            : "Code is ready. Add RESEND_WEBHOOK_SECRET in Vercel, enable Receiving on inbound.rhorder.online in Resend, and point the webhook to /api/inbound/invoice-email (email.received)."}
+        </p>
       </section>
 
       <section style={{ ...panel, marginBottom: 16 }}>

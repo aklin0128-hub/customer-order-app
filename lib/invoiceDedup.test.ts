@@ -16,7 +16,7 @@ const duplicatesRouteSrc = readFileSync(
   join(here, "../app/api/admin/invoice-imports/duplicates/route.ts"),
   "utf8"
 );
-const uploadSrc = readFileSync(join(here, "../app/api/admin/upload-invoice/route.ts"), "utf8");
+const uploadSrc = readFileSync(join(here, "./invoice/ingestInvoiceFile.ts"), "utf8");
 
 function row(over: {
   id: string;
