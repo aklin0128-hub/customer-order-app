@@ -1,4 +1,5 @@
 import { matchesQuery, paginateList, parseAdminListQuery } from "@/lib/adminListQuery";
+import { orderInDateRange, parseYmd } from "@/lib/adminOrderDateRange";
 import { listOrderHistoryAccounts } from "@/lib/redisIndexes";
 import { NextResponse } from "next/server";
 import { redis } from "@/lib/redis";
@@ -31,6 +32,8 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const query = parseAdminListQuery(url, 40);
+    const from = parseYmd(url.searchParams.get("from") || "");
+    const to = parseYmd(url.searchParams.get("to") || "");
     const accounts = await listOrderHistoryAccounts();
     const orders: OrderRecord[] = [];
 
@@ -50,6 +53,7 @@ export async function GET(req: Request) {
         };
         const hay = `${row.accountNo} ${row.storeName} ${row.orderRef} ${row.phone}`;
         if (!matchesQuery(hay, query.q)) continue;
+        if (!orderInDateRange(row.createdAt || "", from, to)) continue;
         orders.push(row);
       }
     }
