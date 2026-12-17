@@ -11,6 +11,10 @@ import {
   isInvoicePdfAttachment,
   normalizeEmailAddress,
 } from "./inboundInvoiceEmail";
+import {
+  ingestReceivedErrorMessage,
+  resendApiKeyRestriction,
+} from "./ingestResendReceivedEmail";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -51,10 +55,14 @@ test("only real PDF attachments are ingested", () => {
 test("inbound webhook uses Resend receiving attachments and shared ingest", () => {
   const route = readFileSync(join(here, "../../app/api/inbound/invoice-email/route.ts"), "utf8");
   const admin = readFileSync(join(here, "../../app/admin/invoices/page.tsx"), "utf8");
+  const adminApi = readFileSync(join(here, "../../app/api/admin/invoice-inbound/route.ts"), "utf8");
   assert.match(route, /email\.received/);
-  assert.match(route, /emails\.receiving\.attachments/);
-  assert.match(route, /ingestInvoiceFile/);
+  assert.match(route, /ingestResendReceivedEmail/);
   assert.match(route, /webhooks\.verify/);
   assert.match(admin, /Forward invoices/);
+  assert.match(admin, /Import from Resend/);
+  assert.match(adminApi, /probeResendReceivingAccess/);
   assert.equal(inboundEmailTargets({ data: { to: ["a@x"], received_for: ["b@y"] } }).join(","), "a@x,b@y");
+  assert.equal(resendApiKeyRestriction({ name: "restricted_api_key" }), "send_only");
+  assert.match(ingestReceivedErrorMessage({ name: "restricted_api_key" }), /Full access/);
 });

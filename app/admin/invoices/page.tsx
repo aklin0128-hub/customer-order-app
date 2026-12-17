@@ -107,7 +107,13 @@ export default function AdminInvoicesPage() {
   const [dupChecked, setDupChecked] = useState(false);
   const [dupGroups, setDupGroups] = useState<DuplicateGroup[]>([]);
   const [selectedDupIds, setSelectedDupIds] = useState<string[]>([]);
-  const [inbound, setInbound] = useState<{ address: string; configured: boolean } | null>(null);
+  const [inbound, setInbound] = useState<{
+    address: string;
+    configured: boolean;
+    webhookUrl?: string;
+    receivingAccess?: string;
+  } | null>(null);
+  const [resendEmailId, setResendEmailId] = useState("");
 
   const loadImports = async (page = listPage) => {
     try {
@@ -153,14 +159,68 @@ export default function AdminInvoicesPage() {
     void (async () => {
       try {
         const res = await fetch("/api/admin/invoice-inbound", { cache: "no-store", headers: adminHeaders() });
-        const data = (await res.json()) as { address?: string; configured?: boolean };
-        if (res.ok && data.address) setInbound({ address: data.address, configured: Boolean(data.configured) });
+        const data = (await res.json()) as {
+          address?: string;
+          configured?: boolean;
+          webhookUrl?: string;
+          receivingAccess?: string;
+        };
+        if (res.ok && data.address) {
+          setInbound({
+            address: data.address,
+            configured: Boolean(data.configured),
+            webhookUrl: data.webhookUrl,
+            receivingAccess: data.receivingAccess,
+          });
+        }
       } catch {
         setInbound(null);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed]);
+
+  const importResendEmail = async () => {
+    const emailId = resendEmailId.trim();
+    if (!emailId) {
+      setMsg("Paste the Resend received email id.");
+      setMsgTone("error");
+      return;
+    }
+    setBusy(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/admin/invoice-inbound", {
+        method: "POST",
+        headers: { ...adminHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ emailId }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        ignored?: string;
+        processed?: number;
+        results?: Array<{ filename?: string | null; invoiceNo?: string | null; skipped?: boolean; error?: string }>;
+      };
+      if (!res.ok) throw new Error(data?.error || "Import failed.");
+      if (data.ignored === "no_pdf") {
+        setMsg("That email has no PDF attachment.");
+        setMsgTone("error");
+        return;
+      }
+      const summary = (data.results || [])
+        .map((row) => row.invoiceNo || row.filename || row.error || "ok")
+        .join(", ");
+      setMsg(data.processed ? `Imported ${data.processed}: ${summary}` : "Nothing imported.");
+      setMsgTone(data.processed ? "success" : "error");
+      setResendEmailId("");
+      await loadImports(1);
+    } catch (err: unknown) {
+      setMsg(err instanceof Error ? err.message : "Import failed.");
+      setMsgTone("error");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const upload = async () => {
     if (files.length === 0) {
@@ -760,10 +820,39 @@ export default function AdminInvoicesPage() {
           </li>
         </ol>
         <p style={{ margin: "10px 0 0", fontSize: 12, color: inbound?.configured ? "#047857" : "#92400e" }}>
-          {inbound?.configured
-            ? "Webhook secret is set. After the MX is in DNS, forwarded PDFs should appear in this list."
-            : "Still need RESEND_WEBHOOK_SECRET on Vercel and a Resend webhook at /api/inbound/invoice-email."}
+          {inbound?.receivingAccess === "send_only"
+            ? "Resend API key is Sending access only. Create a Full access key and replace RESEND_API_KEY on Vercel, or PDFs cannot download."
+            : inbound?.configured
+              ? `Webhook: ${inbound.webhookUrl || "https://order.rhorder.online/api/inbound/invoice-email"}`
+              : "Still need RESEND_WEBHOOK_SECRET on Vercel and a Resend webhook at /api/inbound/invoice-email."}
         </p>
+        <div style={{ marginTop: 12, display: "grid", gap: 8, maxWidth: 520 }}>
+          <label style={labelStyle}>Import one received email (Resend email id)</label>
+          <input
+            placeholder="Paste id from Resend → Emails → Receiving"
+            value={resendEmailId}
+            onChange={(e) => setResendEmailId(e.target.value.trim())}
+            style={inputStyle}
+          />
+          <button
+            type="button"
+            disabled={busy || !resendEmailId}
+            onClick={() => void importResendEmail()}
+            style={{
+              width: "fit-content",
+              border: "1px solid #111827",
+              background: "#111827",
+              color: "#fff",
+              borderRadius: 8,
+              padding: "8px 12px",
+              fontSize: 12,
+              fontWeight: 800,
+              cursor: busy || !resendEmailId ? "not-allowed" : "pointer",
+            }}
+          >
+            Import from Resend
+          </button>
+        </div>
       </section>
 
       <section style={{ ...panel, marginBottom: 16 }}>
