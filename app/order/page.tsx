@@ -2582,22 +2582,53 @@ export default function OrderPage() {
     return resolveCatalogFilterTargetItem(catalogSearch, orderableCatalogItems);
   };
 
+  const renderSearchClear = (value: string, onClear: () => void) =>
+    value ? (
+      <button
+        type="button"
+        className="order-search-clear"
+        aria-label={t.clearSearch}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onClear}
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" focusable="false" aria-hidden>
+          <path
+            d="M6 6l12 12M18 6L6 18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+    ) : null;
+
   const renderCatalogSearchRow = (className = "", options?: { filters?: boolean }) => (
     <div className={`order-sticky-search-row${className ? ` ${className}` : ""}`}>
-      <input
-        value={catalogSearch}
-        onChange={(e) => setCatalogSearch(e.target.value)}
-        onKeyDown={(e) => {
-          handleSearchQtyKeyDown(e, shopSearchQtyTarget(), mode === "ndh" ? "ndh" : "normal");
-        }}
-        placeholder={t.catalogSearch}
-        className="order-sticky-search-input"
-        aria-label={t.catalogSearch}
-      />
+      <div className={`order-sticky-search-field${catalogSearch ? " has-clear" : ""}`}>
+        <input
+          value={catalogSearch}
+          onChange={(e) => setCatalogSearch(e.target.value)}
+          onKeyDown={(e) => {
+            handleSearchQtyKeyDown(e, shopSearchQtyTarget(), mode === "ndh" ? "ndh" : "normal");
+          }}
+          placeholder={t.catalogSearch}
+          className="order-sticky-search-input"
+          aria-label={t.catalogSearch}
+        />
+        {renderSearchClear(catalogSearch, () => setCatalogSearch(""))}
+      </div>
       {options?.filters === false ? null : (
       <button
         type="button"
-        onClick={() => setCatalogFiltersOpen((prev) => !prev)}
+        onClick={() => {
+          if (!stickyPanelOpen) {
+            setStickyPanelOpen(true);
+            setCatalogFiltersOpen(true);
+            return;
+          }
+          setCatalogFiltersOpen((prev) => !prev);
+        }}
         style={categoryButtonStyle(catalogFiltersOpen || activeCatalogFilterCount > 0)}
       >
         {catalogFiltersOpen ? t.hideFilters : t.showFilters}
@@ -2957,6 +2988,8 @@ export default function OrderPage() {
       {renderAdminBar()}
 
       {renderMobileModeTags()}
+      </>
+      ) : null}
 
       {shopListSearchActive ? (
         <div className="order-shop-search-row">
@@ -2977,13 +3010,21 @@ export default function OrderPage() {
               className="order-shop-search-input"
               aria-label={t.catalogSearch}
             />
+            {renderSearchClear(catalogSearch, () => setCatalogSearch(""))}
           </label>
           {renderMobileScanButton()}
           {mode === "catalog" ? (
           <button
             type="button"
             className={`order-shop-filter-btn${catalogFiltersOpen || activeCatalogFilterCount > 0 ? " is-active" : ""}`}
-            onClick={() => setCatalogFiltersOpen((prev) => !prev)}
+            onClick={() => {
+              if (!stickyPanelOpen) {
+                setStickyPanelOpen(true);
+                setCatalogFiltersOpen(true);
+                return;
+              }
+              setCatalogFiltersOpen((prev) => !prev);
+            }}
             aria-label={catalogFiltersOpen ? t.hideFilters : t.showFilters}
             aria-pressed={catalogFiltersOpen}
           >
@@ -3004,6 +3045,8 @@ export default function OrderPage() {
         </div>
       ) : null}
 
+      {stickyPanelOpen ? (
+      <>
       {renderCatalogCategoryRow()}
 
       {mode === "search" ? (
@@ -3051,6 +3094,7 @@ export default function OrderPage() {
               className="order-shop-search-input"
               aria-label={t.skuItem}
             />
+            {renderSearchClear(skuInput, () => setSkuInput(""))}
           </label>
           {renderMobileScanButton()}
           <input
@@ -3089,7 +3133,7 @@ export default function OrderPage() {
     </div>
   );
 
-  const showCatalogSearch = shopListSearchActive && stickyPanelOpen && !isMobileViewport;
+  const showCatalogSearch = shopListSearchActive && !isMobileViewport;
   const accountLabel = [accountNo, storeName].filter(Boolean).join(" · ");
   const collapseDesktopChrome = !isMobileViewport && !stickyPanelOpen;
 
@@ -3262,6 +3306,7 @@ export default function OrderPage() {
         <div className="order-sticky-bar">
           <div className={`order-sticky-bar-inner${collapseDesktopChrome ? " is-collapsed" : ""}`}>
             {collapseDesktopChrome ? (
+              <>
               <div className="order-chrome-collapsed">
                 <button
                   type="button"
@@ -3277,6 +3322,8 @@ export default function OrderPage() {
                 ) : null}
                 {renderStickyPanelToggle(true)}
               </div>
+              {showCatalogSearch ? renderCatalogSearchRow("", { filters: mode === "catalog" }) : null}
+              </>
             ) : (
             <>
             {fullscreen ? (
@@ -3347,42 +3394,45 @@ export default function OrderPage() {
                 {mode === "search" && !isMobileViewport ? (
                   <>
                     <div className="order-sticky-search-row is-single">
-                      <input
-                        ref={skuInputRef}
-                        value={skuInput}
-                        onChange={(e) => setSkuInput(e.target.value.toUpperCase())}
-                        onKeyDown={(e) => {
-                          if (
-                            handleSearchQtyKeyDown(
-                              e,
-                              resolveQuickSearchTargetItem(skuInput, {
-                                selected: selectedItem,
-                                matched: matchedItems,
-                              })
-                            )
-                          ) {
-                            return;
-                          }
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            addItem();
-                            return;
-                          }
-                          if (e.key === "ArrowDown") {
-                            e.preventDefault();
-                            cycleQuickOrderMatch(1);
-                            return;
-                          }
-                          if (e.key === "ArrowUp") {
-                            e.preventDefault();
-                            cycleQuickOrderMatch(-1);
-                          }
-                        }}
-                        placeholder={t.searchPlaceholder}
-                        autoCapitalize="characters"
-                        className="order-sticky-search-input"
-                        aria-label={t.skuItem}
-                      />
+                      <div className={`order-sticky-search-field${skuInput ? " has-clear" : ""}`}>
+                        <input
+                          ref={skuInputRef}
+                          value={skuInput}
+                          onChange={(e) => setSkuInput(e.target.value.toUpperCase())}
+                          onKeyDown={(e) => {
+                            if (
+                              handleSearchQtyKeyDown(
+                                e,
+                                resolveQuickSearchTargetItem(skuInput, {
+                                  selected: selectedItem,
+                                  matched: matchedItems,
+                                })
+                              )
+                            ) {
+                              return;
+                            }
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addItem();
+                              return;
+                            }
+                            if (e.key === "ArrowDown") {
+                              e.preventDefault();
+                              cycleQuickOrderMatch(1);
+                              return;
+                            }
+                            if (e.key === "ArrowUp") {
+                              e.preventDefault();
+                              cycleQuickOrderMatch(-1);
+                            }
+                          }}
+                          placeholder={t.searchPlaceholder}
+                          autoCapitalize="characters"
+                          className="order-sticky-search-input"
+                          aria-label={t.skuItem}
+                        />
+                        {renderSearchClear(skuInput, () => setSkuInput(""))}
+                      </div>
                     </div>
                     <div className="order-sticky-search-row order-sticky-search-composer">
                       <input

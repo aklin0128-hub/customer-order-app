@@ -155,6 +155,12 @@ test("Hide collapses desktop chrome to the account name", () => {
   assert.match(orderCss, /\.order-chrome-collapsed\s*\{/);
 });
 
+test("Hide keeps catalog search visible", () => {
+  assert.match(orderPageSrc, /const showCatalogSearch = shopListSearchActive && !isMobileViewport/);
+  assert.match(orderPageSrc, /collapseDesktopChrome \? \([\s\S]*showCatalogSearch \? renderCatalogSearchRow/);
+  assert.match(orderPageSrc, /\{shopListSearchActive \? \([\s\S]*order-shop-search-row/);
+});
+
 test("mobile shop header puts Hide under the store name", () => {
   assert.match(orderPageSrc, /order-shop-chrome-toggle--below-title/);
   assert.match(orderCss, /\.order-shop-chrome-toggle--below-title\s*\{/);

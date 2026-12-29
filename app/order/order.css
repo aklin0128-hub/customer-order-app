@@ -808,6 +808,15 @@
   grid-template-columns: 1fr;
 }
 
+.order-sticky-search-field {
+  position: relative;
+  min-width: 0;
+}
+
+.order-sticky-search-field.has-clear .order-sticky-search-input {
+  padding-right: 40px;
+}
+
 .order-sticky-search-input {
   width: 100%;
   padding: 10px 12px;
@@ -3944,6 +3953,14 @@ button.catalog-qty-card-unit-beside {
   padding: 8px 12px;
 }
 
+.order-shop-header.is-collapsed .order-shop-header-top {
+  margin-bottom: 8px;
+}
+
+.order-shop-header.is-collapsed .order-shop-search-row {
+  margin-bottom: 0;
+}
+
 .order-shop-chrome-toggle {
   flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.7);
@@ -4102,6 +4119,33 @@ button.catalog-qty-card-unit-beside {
 
 .order-shop-search-input::placeholder {
   color: #9ca3af;
+}
+
+.order-search-clear {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: #e5e7eb;
+  color: #4b5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.order-search-clear:hover {
+  background: #d1d5db;
+  color: #111827;
+}
+
+.order-sticky-search-field .order-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .order-shop-filter-btn {
