@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminPage } from "../_components/AdminPage";
 import { inputStyle, panel, panelTitle } from "../_components/admin-styles";
 import {
+  BtnPrimary,
   BtnSecondary,
   EmptyState,
   StatGrid,
@@ -14,6 +15,7 @@ import {
 import { AdminListPager } from "../_components/AdminListPager";
 import { useAdminAuth } from "../_components/useAdminAuth";
 import { useAdminList } from "../_components/useAdminList";
+import { thisWeekOrderRange, todayOrderRange } from "@/lib/adminOrderDateRange";
 
 type OrderItem = { sku: string; qty: string };
 
@@ -33,6 +35,8 @@ type SortDir = "asc" | "desc";
 export default function AdminOrdersPage() {
   const { adminHeaders } = useAdminAuth();
   const [search, setSearch] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [sortField, setSortField] = useState<OrderSortField>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
@@ -63,9 +67,11 @@ export default function AdminOrdersPage() {
       (page) => {
         const params = new URLSearchParams({ page: String(page), limit: "40" });
         if (searchDebounced) params.set("q", searchDebounced);
+        if (fromDate) params.set("from", fromDate);
+        if (toDate) params.set("to", toDate);
         return params;
       },
-      [searchDebounced]
+      [searchDebounced, fromDate, toDate]
     ),
     fetchPath: "/api/admin/orders",
     pickItems: useCallback(
@@ -82,7 +88,7 @@ export default function AdminOrdersPage() {
       []
     ),
     debounceMs: listDebounceMs,
-    deps: [searchDebounced],
+    deps: [searchDebounced, fromDate, toDate],
     onError: onListError,
   });
 
@@ -93,7 +99,7 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     setSelectedOrderKeys([]);
-  }, [orders, listPage, search]);
+  }, [orders, listPage, search, fromDate, toDate]);
 
   const filteredOrders = useMemo(() => {
     return [...orders].sort((a, b) => {
@@ -104,10 +110,28 @@ export default function AdminOrdersPage() {
     });
   }, [orders, sortDir, sortField]);
 
-  const todayCount = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
-    return orders.filter((o) => String(o.createdAt || "").startsWith(today)).length;
-  }, [orders]);
+  const weekRange = useMemo(() => thisWeekOrderRange(), []);
+  const todayRange = useMemo(() => todayOrderRange(), []);
+  const rangeLabel = fromDate || toDate
+    ? fromDate === todayRange.from && toDate === todayRange.to
+      ? "Today"
+      : fromDate === weekRange.from && toDate === weekRange.to
+        ? "This week"
+        : `${fromDate || "…"} → ${toDate || "…"}`
+    : "All dates";
+
+  const applyRange = (from: string, to: string) => {
+    const a = from;
+    const b = to;
+    if (a && b && a > b) {
+      setFromDate(b);
+      setToDate(a);
+    } else {
+      setFromDate(a);
+      setToDate(b);
+    }
+    setListPage(1);
+  };
 
   const orderKey = (o: OrderRecord, index: number) =>
     `${o.accountNo}-${o.orderRef || ""}-${o.createdAt || ""}-${index}`;
@@ -181,7 +205,7 @@ export default function AdminOrdersPage() {
     <AdminPage
       active="orders"
       title="Orders"
-      subtitle="Recent orders saved when customers submit (up to 20 per account)."
+      subtitle="Recent orders saved when customers submit (up to 20 per account). Use This week or a date range to filter."
       actions={
         <BtnSecondary onClick={() => void loadOrders(listPage)} disabled={listBusy}>
           {listBusy ? "Loading..." : "Refresh"}
@@ -191,8 +215,8 @@ export default function AdminOrdersPage() {
       <StatGrid
         items={[
           { label: "Total matching", value: listTotal },
-          { label: "Today", value: todayCount },
-          { label: "Accounts", value: new Set(orders.map((o) => o.accountNo)).size },
+          { label: rangeLabel, value: fromDate || toDate ? listTotal : "—" },
+          { label: "On this page", value: orders.length },
         ]}
       />
 
@@ -208,6 +232,36 @@ export default function AdminOrdersPage() {
           placeholder="Search account, store name, or order ref..."
           style={{ ...inputStyle, marginBottom: 10 }}
         />
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end", marginBottom: 10 }}>
+          <label style={{ fontSize: 12, fontWeight: 800, color: "#374151" }}>
+            From
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => applyRange(e.target.value, toDate)}
+              style={{ ...inputStyle, marginTop: 4, width: "auto", minWidth: 150 }}
+            />
+          </label>
+          <label style={{ fontSize: 12, fontWeight: 800, color: "#374151" }}>
+            To
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => applyRange(fromDate, e.target.value)}
+              style={{ ...inputStyle, marginTop: 4, width: "auto", minWidth: 150 }}
+            />
+          </label>
+          <BtnPrimary onClick={() => applyRange(weekRange.from, weekRange.to)}>This week</BtnPrimary>
+          <BtnSecondary onClick={() => applyRange(todayRange.from, todayRange.to)}>Today</BtnSecondary>
+          <BtnSecondary
+            onClick={() => {
+              setSearch("");
+              applyRange("", "");
+            }}
+          >
+            Clear
+          </BtnSecondary>
+        </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
           <select value={sortField} onChange={(e) => setSortField(e.target.value as OrderSortField)} style={{ ...inputStyle, width: "auto", minWidth: 160 }}>
             <option value="date">Sort by order date</option>
@@ -239,7 +293,7 @@ export default function AdminOrdersPage() {
             detail={
               orders.length === 0
                 ? "Orders appear here after customers submit on the order page."
-                : "Try a different search term."
+                : "Try a different search term or date range."
             }
           />
         ) : (
