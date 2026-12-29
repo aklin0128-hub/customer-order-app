@@ -2621,7 +2621,14 @@ export default function OrderPage() {
       {options?.filters === false ? null : (
       <button
         type="button"
-        onClick={() => setCatalogFiltersOpen((prev) => !prev)}
+        onClick={() => {
+          if (!stickyPanelOpen) {
+            setStickyPanelOpen(true);
+            setCatalogFiltersOpen(true);
+            return;
+          }
+          setCatalogFiltersOpen((prev) => !prev);
+        }}
         style={categoryButtonStyle(catalogFiltersOpen || activeCatalogFilterCount > 0)}
       >
         {catalogFiltersOpen ? t.hideFilters : t.showFilters}
@@ -2981,6 +2988,8 @@ export default function OrderPage() {
       {renderAdminBar()}
 
       {renderMobileModeTags()}
+      </>
+      ) : null}
 
       {shopListSearchActive ? (
         <div className="order-shop-search-row">
@@ -3008,7 +3017,14 @@ export default function OrderPage() {
           <button
             type="button"
             className={`order-shop-filter-btn${catalogFiltersOpen || activeCatalogFilterCount > 0 ? " is-active" : ""}`}
-            onClick={() => setCatalogFiltersOpen((prev) => !prev)}
+            onClick={() => {
+              if (!stickyPanelOpen) {
+                setStickyPanelOpen(true);
+                setCatalogFiltersOpen(true);
+                return;
+              }
+              setCatalogFiltersOpen((prev) => !prev);
+            }}
             aria-label={catalogFiltersOpen ? t.hideFilters : t.showFilters}
             aria-pressed={catalogFiltersOpen}
           >
@@ -3029,6 +3045,8 @@ export default function OrderPage() {
         </div>
       ) : null}
 
+      {stickyPanelOpen ? (
+      <>
       {renderCatalogCategoryRow()}
 
       {mode === "search" ? (
@@ -3115,7 +3133,7 @@ export default function OrderPage() {
     </div>
   );
 
-  const showCatalogSearch = shopListSearchActive && stickyPanelOpen && !isMobileViewport;
+  const showCatalogSearch = shopListSearchActive && !isMobileViewport;
   const accountLabel = [accountNo, storeName].filter(Boolean).join(" · ");
   const collapseDesktopChrome = !isMobileViewport && !stickyPanelOpen;
 
@@ -3288,6 +3306,7 @@ export default function OrderPage() {
         <div className="order-sticky-bar">
           <div className={`order-sticky-bar-inner${collapseDesktopChrome ? " is-collapsed" : ""}`}>
             {collapseDesktopChrome ? (
+              <>
               <div className="order-chrome-collapsed">
                 <button
                   type="button"
@@ -3303,6 +3322,8 @@ export default function OrderPage() {
                 ) : null}
                 {renderStickyPanelToggle(true)}
               </div>
+              {showCatalogSearch ? renderCatalogSearchRow("", { filters: mode === "catalog" }) : null}
+              </>
             ) : (
             <>
             {fullscreen ? (

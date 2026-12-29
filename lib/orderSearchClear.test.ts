@@ -17,3 +17,9 @@ test("order search boxes include a one-tap clear control", () => {
   assert.match(copy, /clearSearch: "Clear search"/);
   assert.match(copy, /clearSearch: "清除搜索"/);
 });
+
+test("Hide leaves the catalog search row mounted", () => {
+  const page = readFileSync(join(here, "../app/order/page.tsx"), "utf8");
+  assert.match(page, /const showCatalogSearch = shopListSearchActive && !isMobileViewport/);
+  assert.doesNotMatch(page, /shopListSearchActive && stickyPanelOpen && !isMobileViewport/);
+});

@@ -3953,6 +3953,14 @@ button.catalog-qty-card-unit-beside {
   padding: 8px 12px;
 }
 
+.order-shop-header.is-collapsed .order-shop-header-top {
+  margin-bottom: 8px;
+}
+
+.order-shop-header.is-collapsed .order-shop-search-row {
+  margin-bottom: 0;
+}
+
 .order-shop-chrome-toggle {
   flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.7);
